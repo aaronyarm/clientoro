@@ -35,7 +35,7 @@ Decisions made in this milestone:
 Waiting for owner approval (stubs in use):
 
 - Name "Clientoro" and domain (nothing bought; no trademark search yet).
-- Licence AGPL-3.0 + CLA (files added; easy to change before the first public push, hard after).
+- Licence AGPL-3.0 + CLA: approved by the owner on 2026-12-02.
 - Cloud prices, payments model, owning entity: not used in code yet.
 - Before the repo goes public:
   - git author name and email in commit history (currently the owner's personal identity);
