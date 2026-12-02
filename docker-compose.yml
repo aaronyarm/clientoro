@@ -27,6 +27,8 @@ x-app-env: &app-env
   AI_BASE_URL: ${AI_BASE_URL:-}
   AI_API_KEY: ${AI_API_KEY:-}
   AI_MODEL: ${AI_MODEL:-}
+  # Only the demo seed reads this (docker compose run --rm web seed).
+  DEMO_PASSWORD: ${DEMO_PASSWORD:-}
 
 services:
   web:

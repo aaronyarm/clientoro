@@ -1,37 +1,53 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ContourSky } from "@/components/contour-sky";
-import { Logo } from "@/components/logo";
+import { ComparisonTable, Prose, Section } from "@/components/marketing/blocks";
 import { PipelinePreview } from "@/components/pipeline-preview";
 import { Button } from "@/components/ui/button";
+import { REPO_URL } from "@/lib/marketing/facts";
 import { SITE } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: { absolute: "Clientoro: open-source HoneyBook & Dubsado alternative" },
+  description: SITE.oneLiner,
+};
+
+const steps: { title: string; body: string }[] = [
+  {
+    title: "Inquiry",
+    body: "A form on your website drops every inquiry into the pipeline, with the client's details and date.",
+  },
+  {
+    title: "Proposal",
+    body: "Pick packages, send a proposal, and see when the client accepts it online.",
+  },
+  {
+    title: "Contract",
+    body: "The client signs in the browser. You both get the signed PDF with its audit trail.",
+  },
+  {
+    title: "Deposit",
+    body: "The invoice splits into deposit and balance, paid by card to your own Stripe account.",
+  },
+];
 
 export default function HomePage() {
   return (
-    <div className="flex flex-1 flex-col overflow-x-clip">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
-        <Logo />
-        <nav className="flex items-center gap-1 text-sm">
-          <Button asChild variant="ghost">
-            <Link href="/login">Sign in</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/signup">Create your studio</Link>
-          </Button>
-        </nav>
-      </header>
-
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-14 pb-20 lg:pt-20">
+    <>
+      <div className="pt-10 lg:pt-16">
         <h1 className="type-display max-w-4xl text-[3.4rem] sm:text-[6rem]">
           From first inquiry to paid deposit.
         </h1>
         <div className="mt-10 grid gap-10 md:grid-cols-[1fr_auto] md:items-end">
-          <p className="max-w-md text-lg leading-relaxed text-muted-foreground">{SITE.oneLiner}</p>
+          <p data-lead className="max-w-md text-lg leading-relaxed text-muted-foreground">
+            {SITE.oneLiner}
+          </p>
           <div className="flex flex-wrap gap-2">
             <Button asChild size="lg">
-              <Link href="/signup">Create your studio</Link>
+              <Link href="/self-hosted">Self-host with Docker</Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <a href="https://github.com/clientoro/clientoro">Self-host with Docker</a>
+              <Link href="/pricing">Cloud pricing</Link>
             </Button>
           </div>
         </div>
@@ -42,14 +58,48 @@ export default function HomePage() {
             <PipelinePreview />
           </div>
         </div>
-        <p className="mt-6 text-sm text-muted-foreground">
-          Open source under AGPL-3.0. Every feature in the free self-hosted version.
-        </p>
-      </main>
+      </div>
 
-      <footer className="mx-auto w-full max-w-6xl border-t border-border px-6 py-6 text-sm text-muted-foreground">
-        Clientoro is not affiliated with HoneyBook or Dubsado. Product names belong to their owners.
-      </footer>
-    </div>
+      <Section title="One client flow, start to finish">
+        <ol className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map((s, i) => (
+            <li key={s.title}>
+              <span className="type-data text-sm text-muted-foreground">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h3 className="type-heading mt-1 text-lg">{s.title}</h3>
+              <p className="mt-2 leading-relaxed text-muted-foreground">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-8 max-w-prose leading-relaxed">
+          Questionnaires, booking links, simple workflows and a client portal come with it. Moving
+          from HoneyBook or Dubsado? The importer brings contacts and projects over from CSV, with a
+          report for every row.
+        </p>
+      </Section>
+
+      <Section title="How it compares">
+        <ComparisonTable />
+      </Section>
+
+      <Section title="Free to self-host, for good">
+        <Prose>
+          <p>
+            Clientoro is open source under the AGPL-3.0 licence. The self-hosted version has every
+            feature; one <code className="type-data">docker compose up</code> starts it. A hosted
+            cloud, from the same code, is planned.
+          </p>
+          <p className="flex flex-wrap gap-x-6">
+            <a href={REPO_URL} className="underline underline-offset-4">
+              Source code
+            </a>
+            <Link href="/open-source" className="underline underline-offset-4">
+              Why open source
+            </Link>
+          </p>
+        </Prose>
+      </Section>
+    </>
   );
 }

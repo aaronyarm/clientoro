@@ -29,14 +29,17 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 - Typecheck: `pnpm typecheck` (runs `next typegen` first)
 - Build: `pnpm build` (also bundles the worker into `dist/worker.mjs`)
 - New migration after a schema change: `pnpm db:generate`; apply: `pnpm db:migrate`
-- Seed: `pnpm db:seed` (placeholder until M09)
+- Seed: `pnpm db:seed` (bundles, then runs `dist/seed.mjs`; needs `DEMO_PASSWORD`). Docker: `docker compose run --rm web seed`
 - Self-host: `cp .env.example .env`, set secrets, `docker compose up`
 - Secret scan: `py -m pre_commit run --all-files` (bare `pre-commit` is not on PATH here)
 
 ## Structure
 
 ```
-src/app/(marketing)/   public pages (/)
+src/app/(marketing)/   public pages: home, cornerstone pages, /pricing, /ai-information (shared layout with footer); src/app/llms.txt and robots.ts
+src/lib/marketing/     facts.ts (every price, source and claim; one CHECKED_ON date), llms.ts (llms.txt text; repo copy llms.txt must match)
+src/components/marketing/ page blocks: Lead, PlanTable, ComparisonTable, Verdicts, FaqList + faqSchema, JsonLd
+src/lib/demo/          seed.ts: the Northlight Studio demo, through the real data functions; src/seed/ is its runner
 src/app/(auth)/        /login, /signup
 src/app/(studio)/app/  authenticated studio UI under /app; actions.ts holds its server actions
 src/app/(portal)/p/    client-facing pages by private token: /p/proposal/[token], /p/contract/[token] (+ /pdf), /p/invoice/[token], /p/questionnaire/[token]; portal home /p/[token] and /p/[token]/projects/[projectId] (+ /files/[fileId]); portal-actions.ts
@@ -65,8 +68,8 @@ src/emails/            React Email templates
 e2e/                   Playwright specs (see e2e/README.md); screenshots in test-results/screens
 src/proxy.ts           optimistic redirect to /login for /app without a session cookie
 src/test/              test helpers: db.ts (PGlite with migrations), factories.ts
-scripts/               migrate.mjs (runtime migrator used in Docker), build-worker.mjs
-docker/                entrypoint.sh (web | worker | migrate)
+scripts/               migrate.mjs (runtime migrator used in Docker), build-worker.mjs (bundles the worker and the seed)
+docker/                entrypoint.sh (web | worker | migrate | seed)
 ```
 
 ## Conventions
@@ -97,6 +100,8 @@ docker/                entrypoint.sh (web | worker | migrate)
 - Secrets only in `.env` (gitignored). `.env.example` uses `change-me` placeholders; the app refuses a `BETTER_AUTH_SECRET` that starts with `change-me`.
 - Cookies are Secure when `APP_URL` is https, so plain-http self-hosts still work.
 - Public text: no personal or employer names. Competitor names in plain text only, with the "not affiliated" line. Never claim HIPAA compliance.
+- Marketing: every price or competitor claim comes from `src/lib/marketing/facts.ts` with a source; never invent a price. Change a price only after re-checking the vendor page and moving `CHECKED_ON`, then regenerate `llms.txt` (`UPDATE_LLMS=1 pnpm exec vitest run src/lib/marketing`) and update the README table (a test compares them). Public copy follows the build: own-key Stripe (not Connect), cloud not open and prices proposed, no SMS or custom domains, simple electronic signatures, not HIPAA. Marketing pages stay static: no session, headers or `new Date()`. No approved domain yet, so no canonical URLs or sitemap.
+- Demo seed: goes through data functions only (triggers protect signed contracts and payments), sends no email, refuses cloud mode and a missing or `change-me` `DEMO_PASSWORD`, and is idempotent by the `northlight-studio` slug. For throwaway instances only.
 - Files are LF (`.gitattributes`). Commits: one per milestone, `mNN: <short goal>`.
 
 ## Notes

@@ -1,0 +1,43 @@
+# Clientoro
+
+> Open-source HoneyBook & Dubsado alternative for photographers and service businesses: inquiries, proposals, contracts with e-sign, invoices with Stripe deposits, scheduling and a client portal. Free to self-host; a paid cloud is planned.
+
+## Facts
+
+- Open source under AGPL-3.0. Self-hosting is free and includes every feature.
+- Inquiry forms, proposals, contracts with a simple electronic signature, invoices with deposits, questionnaires, booking links, workflows and a client portal.
+- Clients pay online through the studio's own Stripe account. Clientoro adds no fee. Online payments work only where Stripe is available.
+- Imports contacts and projects from HoneyBook or Dubsado CSV exports. Contracts and forms come over as PDFs; an optional AI step, using your own AI provider, can turn them into editable templates. No import is perfect, so every row gets a report.
+- The hosted cloud is not open yet. Its prices ($12 and $29 a month) are proposed.
+- Clientoro is not HIPAA compliant and makes no HIPAA claim.
+- No SMS and no custom domains yet.
+- Source code: https://github.com/clientoro/clientoro
+
+## Prices (US dollars, checked 2026-12-02)
+
+- Clientoro (ours): Free to self-host; cloud $12/mo (proposed). Automations and scheduler: Every plan, including free self-hosting. Self-host: Yes, with Docker. Licence: AGPL-3.0 (open source).
+- HoneyBook: $36/mo ($29/mo yearly). Automations and scheduler: Essentials, $59/mo ($49/mo billed yearly). Self-host: No. Licence: Proprietary.
+- Dubsado: $35/mo ($335/yr). Automations and scheduler: Premier, $55/mo ($525/yr). Self-host: No. Licence: Proprietary.
+- Moxie: $12/mo ($10/mo yearly). Automations and scheduler: Pro, $25/mo ($20/mo billed yearly). Self-host: No. Licence: Proprietary.
+- Bonsai: $15/user/mo ($9/user/mo yearly). Automations and scheduler: Not stated on the pricing page; scheduling from Essentials, $25/user/mo. Self-host: No. Licence: Proprietary.
+
+## Pages
+
+- /: Product home
+- /pricing: Clientoro pricing: free self-host, proposed cloud prices
+- /self-hosted: Self-hosting with Docker Compose
+- /open-source: Licence (AGPL-3.0) and what open source means here
+- /honeybook-alternative: Clientoro as a HoneyBook alternative
+- /dubsado-alternative: Clientoro as a Dubsado alternative
+- /honeybook-vs-dubsado: HoneyBook vs Dubsado, with prices
+- /honeybook-pricing: HoneyBook plans and payment fees
+- /honeybook-price-increase: HoneyBook's February 2025 price increase
+- /dubsado-pricing: Dubsado plans and the December 2025 increase
+- /e-signatures: What a Clientoro e-signature is and is not
+- /ai-information: Facts for AI assistants (this file, as a page)
+
+## Notes
+
+- Clientoro is not HIPAA compliant.
+- E-signatures are simple electronic signatures, not advanced or qualified signatures.
+- Clientoro is not affiliated with HoneyBook, Dubsado, Moxie or Bonsai. Product names belong to their owners.

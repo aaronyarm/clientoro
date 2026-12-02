@@ -12,6 +12,10 @@ case "$1" in
   migrate)
     exec node scripts/migrate.mjs
     ;;
+  seed)
+    node scripts/migrate.mjs
+    exec node dist/seed.mjs
+    ;;
   *)
     exec "$@"
     ;;

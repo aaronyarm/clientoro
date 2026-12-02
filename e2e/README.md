@@ -6,6 +6,7 @@ Locally without Docker:
 
 1. Start a Postgres-compatible server (for example `npx pglite-server -p 55432` from `@electric-sql/pglite-socket`).
 2. `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/postgres?sslmode=disable node scripts/migrate.mjs`
+   Optional, for `e2e/demo.spec.ts`: after `pnpm build`, run `node dist/seed.mjs` with the same `DATABASE_URL`, `STORAGE_DRIVER=local`, `STORAGE_DIR` and a throwaway `DEMO_PASSWORD`, before the app starts (a second client on the PGlite server tends to get `ECONNRESET`). Keep `DEMO_PASSWORD` set when you run Playwright; without it the demo spec is skipped.
 3. `pnpm build`, then start the app on port 3311 with `ALLOW_SIGNUP=true EMAIL_PROVIDER=log STORAGE_DRIVER=local STRIPE_API_BASE=http://127.0.0.1:12111`, a throwaway `BETTER_AUTH_SECRET` and `ENCRYPTION_KEY` (`openssl rand -hex 32`), and `APP_URL=http://localhost:3311`.
 4. `PW_CHANNEL=chrome pnpm e2e` (uses your installed Chrome) or `pnpm exec playwright install chromium` once, then `pnpm e2e`.
 
@@ -20,3 +21,5 @@ Payments use `e2e/fake-stripe.mjs`, a small local stand-in for the Stripe API th
 `e2e/workflows.spec.ts` covers M07: the default inquiry workflow turned on with a package, a lead form reply, one worker tick (`node dist/worker.mjs --once`, so run `pnpm build` first and keep `DATABASE_URL` set), the proposal and the run on the project page, and a second tick that sends nothing new. The spec retries the worker a few times because the local PGlite server resets the worker's connection (`read ECONNRESET`) while the app is connected. Raising its connection limit (`-m 100`) doesn't change this. Real Postgres hasn't been tried here.
 
 `e2e/import.spec.ts` covers M08: a broken CSV refused with a message, the invented HoneyBook-style fixtures (`src/db/fixtures/imports/`) imported as 10 contacts and 5 projects with the per-row report, and a contract PDF (made in the test with pdf-lib) kept on a client and turned into a contract template without AI. No AI service is called.
+
+`e2e/marketing.spec.ts` covers M09: the home page and each cornerstone page (a two-sentence lead, a dated price table, JSON-LD that parses with FAQ markup matching the visible questions, the "not affiliated" line, no page-wide sideways scroll at 390px), `/llms.txt` equal to the repo copy, `/robots.txt` and `/ai-information`. `e2e/demo.spec.ts` signs in as the seeded demo owner and opens the pipeline, the Hartwell project and the workflows page.

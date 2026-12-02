@@ -28,7 +28,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
-    "db:seed": "echo \"Seed arrives in M09\"",
+    "db:seed": "node scripts/build-worker.mjs && node --env-file-if-exists=.env dist/seed.mjs",
     "e2e": "playwright test"
   },
   "packageManager": "pnpm@12.21.0",

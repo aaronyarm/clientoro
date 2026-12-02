@@ -1,11 +1,13 @@
-// Bundles the TypeScript worker (src/worker) into dist/worker.mjs. Packages
+// Bundles the TypeScript worker (src/worker) into dist/worker.mjs and the demo
+// seed (src/seed) into dist/seed.mjs. Packages
 // stay external and load from node_modules at runtime. "server-only" is a
 // Next.js guard; outside Next it would throw, so it is stubbed here.
 import { build } from "esbuild";
 
 await build({
-  entryPoints: ["src/worker/index.ts"],
-  outfile: "dist/worker.mjs",
+  entryPoints: { worker: "src/worker/index.ts", seed: "src/seed/index.ts" },
+  outdir: "dist",
+  outExtension: { ".js": ".mjs" },
   bundle: true,
   platform: "node",
   target: "node22",
@@ -30,4 +32,4 @@ await build({
     },
   ],
 });
-console.log("Built dist/worker.mjs");
+console.log("Built dist/worker.mjs and dist/seed.mjs");

@@ -160,8 +160,13 @@ export async function getInvoice(db: AnyDb, workspaceId: string, invoiceId: stri
   return { ...row, ...(await invoiceTotals(db, workspaceId, invoiceId)) };
 }
 
-const totalSql = sql<number>`coalesce((select sum(${invoiceLines.quantity} * ${invoiceLines.unitAmount}) from ${invoiceLines} where ${invoiceLines.workspaceId} = ${invoices.workspaceId} and ${invoiceLines.invoiceId} = ${invoices.id}), 0)::int`;
-const paidSql = sql<number>`coalesce((select sum(${payments.amount}) from ${payments} where ${payments.workspaceId} = ${invoices.workspaceId} and ${payments.invoiceId} = ${invoices.id} and ${payments.status} = 'succeeded'), 0)::int`;
+// Drizzle leaves column names unqualified in a single-table select, where
+// "id" inside these subqueries would bind to the inner table. Name the outer
+// columns in full.
+const outerWorkspace = sql.raw(`"invoices"."workspace_id"`);
+const outerId = sql.raw(`"invoices"."id"`);
+const totalSql = sql<number>`coalesce((select sum(${invoiceLines.quantity} * ${invoiceLines.unitAmount}) from ${invoiceLines} where ${invoiceLines.workspaceId} = ${outerWorkspace} and ${invoiceLines.invoiceId} = ${outerId}), 0)::int`;
+const paidSql = sql<number>`coalesce((select sum(${payments.amount}) from ${payments} where ${payments.workspaceId} = ${outerWorkspace} and ${payments.invoiceId} = ${outerId} and ${payments.status} = 'succeeded'), 0)::int`;
 
 export async function listInvoicesForProject(db: AnyDb, workspaceId: string, projectId: string) {
   if (!isUuid(projectId)) return [];

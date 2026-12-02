@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = {
   title: "About e-signatures",
@@ -32,9 +31,8 @@ const sections: { title: string; body: string[] }[] = [
 
 export default function ESignaturesPage() {
   return (
-    <div className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">
-      <Logo />
-      <h1 className="type-display mt-16 text-[3rem] sm:text-[4rem]">About e-signatures</h1>
+    <div className="max-w-3xl py-8">
+      <h1 className="type-display mt-8 text-[3rem] sm:text-[4rem]">About e-signatures</h1>
       <div className="mt-12 space-y-12">
         {sections.map((s) => (
           <section key={s.title} className="border-t border-foreground/80 pt-4">
