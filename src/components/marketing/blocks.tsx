@@ -262,3 +262,36 @@ export function NextSteps() {
     </div>
   );
 }
+
+export type Step = { name: string; text: string };
+
+/** Numbered steps; pair with howToSchema built from the same array. */
+export function Steps({ steps }: { steps: Step[] }) {
+  return (
+    <ol data-steps className="max-w-prose space-y-5">
+      {steps.map((s, i) => (
+        <li key={s.name} className="grid grid-cols-[2.5rem_1fr]">
+          <span className="type-data text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+          <div>
+            <h3 className="font-medium">{s.name}</h3>
+            <p className="mt-1 leading-relaxed text-muted-foreground">{s.text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function howToSchema(name: string, steps: Step[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name,
+    step: steps.map((s, i) => ({
+      "@type": "HowToStep",
+      position: i + 1,
+      name: s.name,
+      text: s.text,
+    })),
+  };
+}

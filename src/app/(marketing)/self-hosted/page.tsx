@@ -133,7 +133,11 @@ docker compose up -d`}
       </Section>
       <Section title="Not yet">
         <Prose>
-          <p>No Unraid or Coolify templates yet, no SMS and no custom domains.</p>
+          <p>
+            A Coolify compose file and Unraid notes are in the repository (docs/coolify.md and
+            docs/unraid.md); neither has been tested yet. No Unraid Community Applications template,
+            no SMS and no custom domains.
+          </p>
         </Prose>
       </Section>
     </>

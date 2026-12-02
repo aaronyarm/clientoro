@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ActionButton } from "@/components/studio/action-button";
 import { Suspense } from "react";
 import { DocumentList } from "@/components/import/document-list";
 import { CsvUploadForm, PdfUploadForm } from "@/components/import/upload-forms";
 import { LoadingText } from "@/components/studio/loading-text";
 import { PageHeader, Section } from "@/components/studio/page-header";
+import { addPhotographyStarterAction } from "../import-actions";
 import { getDb } from "@/db/client";
 import { listClients } from "@/lib/crm/clients";
 import { listContractTemplates } from "@/lib/docs/contract-templates";
@@ -100,22 +102,37 @@ async function Import() {
               </ul>
             )}
           </Section>
-          {templates.length > 0 && (
-            <Section title="Contract templates">
-              <ul className="divide-y divide-border">
-                {templates.map((t) => (
-                  <li key={t.id} className="py-2.5 text-sm">
-                    <Link href={`/app/templates/${t.id}`} className="hover:underline">
-                      {t.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Choose one next to “New contract” on a project.
+          <Section title="Contract templates">
+            {templates.length > 0 ? (
+              <>
+                <ul className="divide-y divide-border">
+                  {templates.map((t) => (
+                    <li key={t.id} className="py-2.5 text-sm">
+                      <Link href={`/app/templates/${t.id}`} className="hover:underline">
+                        {t.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Choose one next to “New contract” on a project.
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Make one from an imported PDF, or start from the free photography contract.
               </p>
-            </Section>
-          )}
+            )}
+            <div className="mt-4">
+              <ActionButton action={addPhotographyStarterAction} pendingLabel="Adding">
+                Add the photography contract
+              </ActionButton>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              A starting point, not legal advice: fill in the [bracketed] parts and have a lawyer
+              where you work review it.
+            </p>
+          </Section>
           <Section title="Good to know">
             <ul className="space-y-3 text-xs leading-relaxed text-muted-foreground">
               <li>

@@ -25,6 +25,14 @@ export const SOURCES = {
     label: "Fstoppers: HoneyBook's price hike (third-party)",
     url: "https://fstoppers.com/business/honeybooks-price-hike-coming-heres-what-need-know-and-how-save-690584",
   },
+  honeybookContactsExport: {
+    label: "HoneyBook help centre: download and export your contacts list",
+    url: "https://help.honeybook.com/en/articles/2650752-export-your-honeybook-contacts-list",
+  },
+  dubsadoProjectsExport: {
+    label: "Dubsado help centre: exporting project data",
+    url: "https://help.dubsado.com/en/articles/15920571-exporting-project-data",
+  },
   dubsadoImport: {
     label: "Dubsado help centre: bulk import or export your contact list",
     url: "https://help.dubsado.com/en/articles/15920585-bulk-import-or-export-your-contact-list",

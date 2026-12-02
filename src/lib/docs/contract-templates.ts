@@ -1,3 +1,4 @@
+import { inAppBody, TEMPLATE_NAME } from "@/lib/templates/photography-contract";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { contractTemplates } from "@/db/schema";
@@ -71,4 +72,12 @@ export async function deleteContractTemplate(db: AnyDb, workspaceId: string, tem
     .where(
       and(eq(contractTemplates.workspaceId, workspaceId), eq(contractTemplates.id, templateId)),
     );
+}
+
+/** Adds the free photography contract as one of the studio's templates. */
+export async function addPhotographyStarter(db: AnyDb, workspaceId: string) {
+  return createContractTemplate(db, workspaceId, {
+    name: TEMPLATE_NAME,
+    body: inAppBody(),
+  });
 }

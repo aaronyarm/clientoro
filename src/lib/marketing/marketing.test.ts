@@ -68,3 +68,22 @@ describe("README", () => {
     }
   });
 });
+
+describe("Coolify compose file", () => {
+  const appEnvKeys = (file: string) => {
+    const text = readFileSync(path.join(process.cwd(), file), "utf8");
+    const block = text.split("x-app-env: &app-env")[1]!.split(/\n\S/)[0]!;
+    return [...block.matchAll(/^ {2}([A-Z][A-Z0-9_]+):/gm)].map((m) => m[1]).sort();
+  };
+
+  it("gives the app the same settings as docker-compose.yml", () => {
+    expect(appEnvKeys("docker-compose.coolify.yml")).toEqual(appEnvKeys("docker-compose.yml"));
+  });
+
+  it("publishes no web port and requires real email", () => {
+    const text = readFileSync(path.join(process.cwd(), "docker-compose.coolify.yml"), "utf8");
+    expect(text).not.toMatch(/^\s+ports:/m);
+    expect(text).not.toContain("mailpit");
+    expect(text).toContain("SMTP_URL: ${SMTP_URL:?}");
+  });
+});

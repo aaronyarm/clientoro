@@ -317,4 +317,20 @@ Waiting for owner approval: the payments model is now "studio's own Stripe key" 
 - Never run: `docker compose up` or `docker compose run --rm web seed` (the image has not been built here; the seed bundle loads `assets/fonts` from the working directory, which the image copies), the "Load demo" button (dev server not started), the CI e2e job.
 - Left for M10: `/for/photographers`, `/migrate/*`, `/templates/photography-contract`, `/client-portal`, Coolify and Unraid notes.
 
-Next: M10 — Vertical page, migration HowTos, templates, self-host polish.
+## M10 — Verticals, migration guides, contract template, Coolify and Unraid
+
+- Date: 2026-12-02
+- Status: done, except running `docker compose up` or a Coolify deploy (no Docker on this machine).
+- Pages: `/for/photographers`, `/client-portal`, `/migrate/honeybook`, `/migrate/dubsado` (visible steps and HowTo JSON-LD built from one array; no time estimate), `/templates/photography-contract`. Each has the two-sentence lead, the dated comparison table, verdicts and an FAQ with FAQPage JSON-LD. Added to the footer, `CANONICAL_PAGES` and `llms.txt`.
+- Contract template: one source (`src/lib/templates/photography-contract.ts`) rendered three ways: the in-app body with known merge fields only, a DOCX (`docx`, MIT) and a PDF with [bracketed] blanks. The lawyer-review disclaimer is inside both files, and governing law is left blank. Downloads at `/downloads/photography-contract.{docx,pdf}`, built per request, no email gate. The PDF carries the template's version date, not the build time (tested); the DOCX library stamps its own creation date.
+- In the app: "Add the photography contract" under Contract templates on `/app/import` (always shown now). A PGlite test makes a contract from it and sends it. "Use in Clientoro" sends logged-out visitors to sign in; the page says it needs a self-hosted studio.
+- Vendor help pages linked from the migrate pages were fetched on 2026-12-02 and load (HoneyBook contacts export; Dubsado contact list and project export).
+- Coolify: `docker-compose.coolify.yml` (no published ports, `SERVICE_URL_WEB_3000`, generated passwords, `SERVICE_REALBASE64_ENCRYPTIONKEY`, required `SMTP_URL` and `EMAIL_FROM`, no Mailpit) and `docs/coolify.md`. Untested. A test keeps its app variables in step with `docker-compose.yml`, which is unchanged.
+- Unraid: `docs/unraid.md`. No Community Applications template; it names Compose Manager Plus as listed in Community Applications on 2026-12-02. Untested.
+- Empty states: signed up a fresh studio in E2E and reviewed every rail page at 1440 and 390. None was bare (each has a sentence and an action), so no copy changed. The spec now waits for streamed sections before the screenshot.
+- The in-app version of the portfolio opt-out says "tells the Photographer in writing", since a client signing in the browser has no box to tick.
+- Corrected while writing: currency has no settings screen yet, so the photographers FAQ says new studios start in US dollars.
+- Tests: 153 unit tests. Full E2E: 49 of 50 passed; the e-sign deposit flow failed once on a visibility wait while the stand-in worker logged query failures against the single-connection PGlite server, then passed on rerun. Marketing (32) and empty states/templates (4) pass on the final build.
+- Coolify URL: `APP_URL` reads `${SERVICE_URL_WEB_3000}`, the form Coolify's docs show; whether the portless name resolves the same is not stated there, so it isn't used.
+
+Next: M11 — Cloud stubs: plans, billing page, export.

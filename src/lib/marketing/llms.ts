@@ -19,6 +19,14 @@ export const CANONICAL_PAGES: [string, string][] = [
   ["/honeybook-pricing", "HoneyBook plans and payment fees"],
   ["/honeybook-price-increase", "HoneyBook's February 2025 price increase"],
   ["/dubsado-pricing", "Dubsado plans and the December 2025 increase"],
+  ["/for/photographers", "Clientoro for wedding and portrait photographers"],
+  ["/client-portal", "The client portal"],
+  ["/migrate/honeybook", "How to move from HoneyBook (step by step)"],
+  ["/migrate/dubsado", "How to switch from Dubsado (step by step)"],
+  [
+    "/templates/photography-contract",
+    "Free photography contract template (DOCX, PDF), lawyer review advised",
+  ],
   ["/e-signatures", "What a Clientoro e-signature is and is not"],
   ["/ai-information", "Facts for AI assistants (this file, as a page)"],
 ];

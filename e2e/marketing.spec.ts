@@ -12,6 +12,11 @@ const CORNERSTONE = [
   ["/honeybook-price-increase", "honeybook-price-increase"],
   ["/dubsado-pricing", "dubsado-pricing"],
   ["/pricing", "pricing"],
+  ["/for/photographers", "for-photographers"],
+  ["/client-portal", "client-portal"],
+  ["/migrate/honeybook", "migrate-honeybook"],
+  ["/migrate/dubsado", "migrate-dubsado"],
+  ["/templates/photography-contract", "photography-contract"],
 ] as const;
 
 test("home page", async ({ page }) => {
@@ -41,6 +46,13 @@ for (const [path, name] of CORNERSTONE) {
     expect(types).toContain("SoftwareApplication");
     const faq = data.find((d) => d["@type"] === "FAQPage");
     expect(faq?.mainEntity?.length).toBe(await page.locator("[data-faq] dt").count());
+    if (path.startsWith("/migrate/")) {
+      const howTo = data.find((d) => d["@type"] === "HowTo") as { step?: unknown[] } | undefined;
+      expect(howTo?.step?.length).toBe(await page.locator("[data-steps] > li").count());
+    }
+    if (path.startsWith("/templates/")) {
+      await expect(page.locator("[data-disclaimer]")).toContainText("not legal advice");
+    }
     await expect(page.locator("[data-not-affiliated]")).toContainText("not affiliated");
     // No sideways scrolling of the page itself at phone width (tables scroll in their own box).
     const overflow = await page.evaluate(

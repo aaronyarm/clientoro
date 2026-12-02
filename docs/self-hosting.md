@@ -81,3 +81,7 @@ Migrations run when the web container starts. Back up first.
 ## Where is the health check?
 
 `GET /api/health` returns 200 when the app and database are up. The image's Docker health check uses it.
+
+## Coolify and Unraid
+
+Untested notes: [Coolify](coolify.md) (a compose file for Coolify's Docker Compose build pack) and [Unraid](unraid.md).

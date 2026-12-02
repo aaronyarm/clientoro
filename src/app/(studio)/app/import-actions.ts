@@ -6,6 +6,7 @@ import { getDb } from "@/db/client";
 import { IMPORT_KINDS, IMPORT_SOURCES, type ImportKind, type ImportSource } from "@/db/schema";
 import type { FormState } from "@/lib/crm/form-state";
 import {
+  addPhotographyStarter,
   contractTemplateSchema,
   deleteContractTemplate,
   updateContractTemplate,
@@ -155,4 +156,10 @@ export async function deleteContractTemplateAction(templateId: string): Promise<
   const { workspace } = await requireStudioContext();
   await deleteContractTemplate(getDb(), workspace.id, templateId);
   redirect("/app/import");
+}
+
+export async function addPhotographyStarterAction(): Promise<FormState> {
+  const { workspace } = await requireStudioContext();
+  const template = await addPhotographyStarter(getDb(), workspace.id);
+  redirect(`/app/templates/${template.id}`);
 }

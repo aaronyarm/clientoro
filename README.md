@@ -54,6 +54,7 @@ To look around with sample data on a throwaway instance, set `DEMO_PASSWORD` in 
 
 - [Self-hosting guide](docs/self-hosting.md): email, backups, updates, demo data
 - [Environment variables](docs/environment.md)
+- [Coolify](docs/coolify.md) and [Unraid](docs/unraid.md) (untested)
 
 ## Develop
 

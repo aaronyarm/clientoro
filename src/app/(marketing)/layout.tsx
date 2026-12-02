@@ -40,6 +40,11 @@ const footerLinks: [string, string][] = [
   ["/honeybook-pricing", "HoneyBook pricing"],
   ["/honeybook-price-increase", "HoneyBook price increase"],
   ["/dubsado-pricing", "Dubsado pricing"],
+  ["/for/photographers", "For photographers"],
+  ["/client-portal", "Client portal"],
+  ["/migrate/honeybook", "Move from HoneyBook"],
+  ["/migrate/dubsado", "Move from Dubsado"],
+  ["/templates/photography-contract", "Free photography contract"],
   ["/e-signatures", "About e-signatures"],
   ["/ai-information", "Information for AI assistants"],
 ];

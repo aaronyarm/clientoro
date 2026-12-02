@@ -39,6 +39,7 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 src/app/(marketing)/   public pages: home, cornerstone pages, /pricing, /ai-information (shared layout with footer); src/app/llms.txt and robots.ts
 src/lib/marketing/     facts.ts (every price, source and claim; one CHECKED_ON date), llms.ts (llms.txt text; repo copy llms.txt must match)
 src/components/marketing/ page blocks: Lead, PlanTable, ComparisonTable, Verdicts, FaqList + faqSchema, JsonLd
+src/lib/templates/     photography-contract.ts (one source: in-app body, download text, disclaimer), files.ts (DOCX and PDF); routes under src/app/downloads/
 src/lib/demo/          seed.ts: the Northlight Studio demo, through the real data functions; src/seed/ is its runner
 src/app/(auth)/        /login, /signup
 src/app/(studio)/app/  authenticated studio UI under /app; actions.ts holds its server actions
@@ -101,6 +102,8 @@ docker/                entrypoint.sh (web | worker | migrate | seed)
 - Cookies are Secure when `APP_URL` is https, so plain-http self-hosts still work.
 - Public text: no personal or employer names. Competitor names in plain text only, with the "not affiliated" line. Never claim HIPAA compliance.
 - Marketing: every price or competitor claim comes from `src/lib/marketing/facts.ts` with a source; never invent a price. Change a price only after re-checking the vendor page and moving `CHECKED_ON`, then regenerate `llms.txt` (`UPDATE_LLMS=1 pnpm exec vitest run src/lib/marketing`) and update the README table (a test compares them). Public copy follows the build: own-key Stripe (not Connect), cloud not open and prices proposed, no SMS or custom domains, simple electronic signatures, not HIPAA. Marketing pages stay static: no session, headers or `new Date()`. No approved domain yet, so no canonical URLs or sitemap.
+- Templates: downloads use [bracketed] blanks and carry the lawyer-review disclaimer inside the file; the in-app body uses only `MERGE_FIELDS`. Never call a template lawyer-approved or binding.
+- Coolify: `docker-compose.coolify.yml` must keep the same app variables as `docker-compose.yml` (a test checks). Leave `docker-compose.yml` as the one-command self-host.
 - Demo seed: goes through data functions only (triggers protect signed contracts and payments), sends no email, refuses cloud mode and a missing or `change-me` `DEMO_PASSWORD`, and is idempotent by the `northlight-studio` slug. For throwaway instances only.
 - Files are LF (`.gitattributes`). Commits: one per milestone, `mNN: <short goal>`.
 
