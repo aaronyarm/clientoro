@@ -4,7 +4,7 @@
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-> Status: early development. Sign-up, login, the CRM (inquiries, clients, a project pipeline, notes and an activity timeline), packages, proposals your clients accept online, contracts they sign online with a signed PDF and audit trail, and invoices with a deposit and balance that clients pay online to the studio's own Stripe account work today. The client features arrive milestone by milestone; see [PROGRESS.md](PROGRESS.md).
+> Status: early development. Sign-up, login, the CRM (inquiries, clients, a project pipeline, notes and an activity timeline), packages, proposals your clients accept online, contracts they sign online with a signed PDF and audit trail, invoices with a deposit and balance that clients pay online to the studio's own Stripe account, embeddable inquiry forms, questionnaires with conditional questions, and booking links work today. The client features arrive milestone by milestone; see [PROGRESS.md](PROGRESS.md).
 
 ## Quick start (self-host)
 

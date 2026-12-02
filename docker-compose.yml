@@ -20,6 +20,9 @@ x-app-env: &app-env
   # Encrypts each studio's Stripe key in the database. Optional: without it,
   # invoices work but clients can't pay online.
   ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+  # Optional: Google Calendar busy times for booking pages.
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
 
 services:
   web:

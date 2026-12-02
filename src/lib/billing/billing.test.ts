@@ -117,7 +117,10 @@ describe("field encryption", () => {
     const sealed = encryptField(key, "acct_1Abc");
     expect(sealed).not.toContain("acct_1Abc");
     expect(decryptField(key, sealed)).toBe("acct_1Abc");
-    const flipped = sealed.slice(0, -2) + (sealed.endsWith("A") ? "B" : "A") + sealed.slice(-1);
+    // Flip one bit of the ciphertext itself, so the change is never a no-op.
+    const raw = Buffer.from(sealed.slice(3), "base64url");
+    raw[raw.length - 1]! ^= 0x01;
+    const flipped = `v1.${raw.toString("base64url")}`;
     expect(() => decryptField(key, flipped)).toThrow();
     expect(lookupHash(key, "acct_1Abc")).toBe(lookupHash(key, "acct_1Abc"));
     expect(parseEncryptionKey("change-me")).toBeNull();

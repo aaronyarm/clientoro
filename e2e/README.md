@@ -12,3 +12,5 @@ Locally without Docker:
 Screenshots from every run are written to `test-results/screens/` for a desktop (1440px) and a mobile (390px) viewport.
 
 Payments use `e2e/fake-stripe.mjs`, a small local stand-in for the Stripe API that Playwright starts on port 12111. The app reaches it only through `STRIPE_API_BASE`. Its "pay" page sends a properly signed `checkout.session.completed` webhook to the studio's webhook URL, so the real verification and idempotency code runs. No Stripe account or network access is needed.
+
+`e2e/forms-scheduler.spec.ts` covers M05: a lead form with a conditional question (hosted and inside an iframe), a questionnaire, and a booking. It needs nothing beyond the running app.

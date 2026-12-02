@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createInvoiceAction } from "../../billing-actions";
 import { createContractAction, createProposalAction } from "../../document-actions";
+import { sendQuestionnaireAction } from "../../forms-actions";
 import { DocumentStatus } from "@/components/studio/document-status";
+import { ActionForm, SubmitButton } from "@/components/studio/form";
 import { ActivityTimeline } from "@/components/studio/activity-timeline";
 import { DateTile } from "@/components/studio/date-tile";
 import { LoadingText } from "@/components/studio/loading-text";
@@ -24,6 +26,8 @@ import { formatInvoiceNumber } from "@/lib/billing/schedule";
 import { formatMoney } from "@/lib/money";
 import { STATUS_LABELS } from "@/lib/crm/stages";
 import { formatEventDate, initials } from "@/lib/format";
+import { listForms } from "@/lib/forms/forms";
+import { listRequestsForProject } from "@/lib/forms/questionnaires";
 import { requireStudioContext } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Project" };
@@ -47,13 +51,16 @@ async function ProjectDetail({
   const found = await getProject(db, workspace.id, projectId);
   if (!found) notFound();
   const { project, client } = found;
-  const [notes, activity, proposals, contracts, invoices] = await Promise.all([
+  const [notes, activity, proposals, contracts, invoices, requests, forms] = await Promise.all([
     listNotes(db, workspace.id, { projectId: project.id }),
     listActivity(db, workspace.id, { projectId: project.id }),
     listProposalsForProject(db, workspace.id, project.id),
     listContractsForProject(db, workspace.id, project.id),
     listInvoicesForProject(db, workspace.id, project.id),
+    listRequestsForProject(db, workspace.id, project.id),
+    listForms(db, workspace.id),
   ]);
+  const questionnaires = forms.filter((f) => f.kind === "questionnaire");
   const documents = [
     ...proposals.map((p) => ({
       id: p.id,
@@ -84,6 +91,15 @@ async function ProjectDetail({
           ? `${formatMoney(paid, invoice.currency)} of ${formatMoney(total, invoice.currency)}`
           : formatMoney(total, invoice.currency),
       createdAt: invoice.createdAt,
+    })),
+    ...requests.map((r) => ({
+      id: r.id,
+      href: `/app/questionnaires/${r.id}`,
+      kind: "Questionnaire",
+      title: r.title,
+      status: r.status,
+      meta: null,
+      createdAt: r.sentAt,
     })),
   ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
@@ -166,6 +182,45 @@ async function ProjectDetail({
                   </li>
                 ))}
               </ul>
+            )}
+          </Section>
+          <Section title="Questionnaire">
+            {questionnaires.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Questionnaires collect the details you need for the day.{" "}
+                <Link
+                  href="/app/forms"
+                  className="text-foreground underline-offset-4 hover:underline"
+                >
+                  Write one in Forms
+                </Link>
+                , then send it from here.
+              </p>
+            ) : (
+              <ActionForm
+                action={sendQuestionnaireAction.bind(null, project.id)}
+                className="flex flex-wrap items-end gap-3"
+              >
+                <div className="min-w-0 flex-1 basis-56">
+                  <label htmlFor="formId" className="mb-2 block text-sm font-medium">
+                    Send a questionnaire to {client.name}
+                  </label>
+                  <select
+                    id="formId"
+                    name="formId"
+                    className="h-10 w-full border border-input bg-card px-3 text-sm"
+                  >
+                    {questionnaires.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <SubmitButton size="lg" pendingLabel="Sending…">
+                  Send questionnaire
+                </SubmitButton>
+              </ActionForm>
             )}
           </Section>
           <NotesSection

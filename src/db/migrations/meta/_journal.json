@@ -29,6 +29,20 @@
       "when": 1796196830433,
       "tag": "0003_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796199749464,
+      "tag": "0004_forms_scheduler",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796200306946,
+      "tag": "0005_booking_rate_limit",
+      "breakpoints": true
     }
   ]
 }

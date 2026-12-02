@@ -3,6 +3,11 @@ import {
   ArrowRight,
   Ban,
   BadgeDollarSign,
+  CalendarCheck,
+  CalendarX,
+  ClipboardCheck,
+  ClipboardList,
+  Inbox,
   CircleAlert,
   ReceiptText,
   Check,
@@ -40,9 +45,14 @@ const ICONS = {
   payment_failed: CircleAlert,
   invoice_reminder_sent: AlarmClock,
   late_fee_added: ReceiptText,
+  form_submitted: Inbox,
+  questionnaire_sent: ClipboardList,
+  questionnaire_completed: ClipboardCheck,
+  booking_created: CalendarCheck,
+  booking_cancelled: CalendarX,
 } as const;
 
-function describe(item: ActivityItem, showContext: boolean): string {
+function describe(item: ActivityItem, showContext: boolean, timeZone: string): string {
   const data = item.data as Record<string, unknown>;
   const title = item.projectTitle ?? (typeof data.title === "string" ? data.title : "project");
   const number = typeof data.number === "string" ? data.number : "";
@@ -103,6 +113,34 @@ function describe(item: ActivityItem, showContext: boolean): string {
         : `Payment reminder sent for ${number}`;
     case "late_fee_added":
       return `Late fee of ${amount} added to ${number}`;
+    case "form_submitted": {
+      const form = typeof data.formName === "string" ? data.formName : "form";
+      return showContext
+        ? `${item.clientName} sent the ${form}`
+        : `${form} sent by ${item.clientName}`;
+    }
+    case "questionnaire_sent":
+      return showContext ? `Questionnaire sent for ${title}` : `Questionnaire sent: ${data.title}`;
+    case "questionnaire_completed":
+      return showContext
+        ? `${item.clientName} answered the questionnaire for ${title}`
+        : `Questionnaire answered by ${item.clientName}`;
+    case "booking_created": {
+      const when =
+        typeof data.startsAt === "string"
+          ? new Intl.DateTimeFormat("en-US", {
+              timeZone,
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+            }).format(new Date(data.startsAt))
+          : "";
+      return `${item.clientName} booked ${typeof data.title === "string" ? data.title : "a call"} for ${when}`;
+    }
+    case "booking_cancelled":
+      return "Booking cancelled";
     default:
       return "Updated";
   }
@@ -125,7 +163,7 @@ export function ActivityTimeline({
     <ol className="space-y-1">
       {items.map((item, i) => {
         const Icon = ICONS[item.kind] ?? PencilLine;
-        const text = describe(item, showContext);
+        const text = describe(item, showContext, timeZone);
         const last = i === items.length - 1;
         return (
           <li key={item.id} className="relative flex gap-3 pb-4">

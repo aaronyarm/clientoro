@@ -14,7 +14,7 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 - Better Auth 1.7 (Drizzle adapter, plural table names, UUID ids)
 - Files: S3-compatible storage (MinIO in compose, local disk for dev); email: React Email + nodemailer (SMTP, SES, or log); PDFs: pdf-lib + fontkit
 - Payments: each studio's own Stripe account and key (`stripe` SDK), behind `PaymentGateway`; jobs: pg-boss
-- Later milestones: Google Calendar
+- Scheduling: optional Google Calendar free/busy (env-flagged, fetch-based, no SDK)
 - Tests: Vitest with PGlite (in-memory Postgres, no Docker); Playwright from M03
 - pnpm 12, Node 22 (`.nvmrc`; local machine runs Node 24, which also works)
 - Deploy: `docker compose up` (web, worker, postgres, minio, mailpit); cloud uses the same image with `DEPLOYMENT=cloud`
@@ -39,7 +39,8 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 src/app/(marketing)/   public pages (/)
 src/app/(auth)/        /login, /signup
 src/app/(studio)/app/  authenticated studio UI under /app; actions.ts holds its server actions
-src/app/(portal)/p/    client-facing pages by private token: /p/proposal/[token], /p/contract/[token] (+ /pdf), /p/invoice/[token]; portal home arrives in M06
+src/app/(portal)/p/    client-facing pages by private token: /p/proposal/[token], /p/contract/[token] (+ /pdf), /p/invoice/[token], /p/questionnaire/[token]; portal home arrives in M06
+src/app/(portal)/f/    hosted and embeddable lead forms (/f/[token], ?embed=1); /b/[token] booking pages; public-actions.ts
 src/app/api/           Better Auth handler, /api/health, webhooks later
 src/db/                schema.ts, client.ts (lazy pg pool), migrations/
 src/components/studio/ studio UI pieces (ActionForm/Field, stage badge and stepper, notes, timeline)
@@ -49,6 +50,8 @@ src/lib/docs/          packages, proposals, contracts (send, sign, read signed P
 src/lib/billing/       invoices, payment schedule, Stripe connection (studio's own key), webhooks, reminders job, emails
 src/lib/payments/      PaymentGateway interface (memory for tests) and the Stripe implementation
 src/lib/crypto.ts      field encryption (ENCRYPTION_KEY, AES-256-GCM) for stored secrets
+src/lib/forms/         form fields and conditions (fields.ts, shared by browser and server), lead forms, questionnaires
+src/lib/scheduling/    slot maths (slots.ts, time zones via @date-fns/tz), booking links and bookings, Google Calendar free/busy
 src/worker/            pg-boss worker, bundled by scripts/build-worker.mjs into dist/worker.mjs
 src/lib/esign/         hashing and public tokens, merge fields, contract text blocks
 src/lib/pdf/           signed contract PDF (pdf-lib + DejaVu Sans from assets/fonts)
@@ -75,6 +78,8 @@ docker/                entrypoint.sh (web | worker | migrate)
 - Signing is one transaction (lock, integrity check, build and store PDF, audit row, status, stage). Emails go after commit and never undo a signature.
 - Storage and mail are injected like `db`: data functions take a `Storage`/`Mailer`/`buildPdf` argument; only actions and routes call `getStorage()`/`getMailer()`.
 - Payments: studios connect their own Stripe account by pasting their own key (stored encrypted). There is no Clientoro Stripe account or Connect platform (Stripe isn't available to the operator in Israel; owner decision 2026-12-02). Only the signed webhook marks a payment paid. Payments and sent invoices are protected by triggers (migration 0003). Data functions take a `GatewayFactory` like `db`; only actions and routes call `billingConfig()`.
+- Forms: `visibleFields` decides which questions show, in the browser and on the server; hidden answers are never stored. Lead forms always keep their name and email questions. Only `/f/*` may be framed (next.config.ts).
+- Bookings: never trust a posted start time; `bookSlot` recomputes slots under a lock on the workspace row. Overlaps count across all of a workspace's links, buffers included. Calendar access is injected (`CalendarAccess`) like the payment gateway.
 - Public pages identify everything from the token. Never accept a workspace, contract or client id from the browser on `/p` routes.
 - E-signature copy: "simple electronic signature". Never claim qualified/advanced signatures or "legally binding everywhere" (see `docs/e-signatures.md`).
 - Forms: use `ActionForm` + `Field` from `src/components/studio/form.tsx`. Actions return `FormState` (field errors) or redirect.

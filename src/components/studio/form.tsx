@@ -77,18 +77,27 @@ type FieldProps = {
   rows?: number;
 } & Omit<ComponentProps<"input">, "name">;
 
-export function Field({ name, label, hint, multiline, rows = 4, className, ...props }: FieldProps) {
+export function Field({
+  name,
+  id = name,
+  label,
+  hint,
+  multiline,
+  rows = 4,
+  className,
+  ...props
+}: FieldProps) {
   const error = useContext(ErrorsContext)[name];
-  const describedBy = error ? `${name}-error` : hint ? `${name}-hint` : undefined;
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   const common = {
     name,
-    id: name,
+    id,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy,
   };
   return (
     <div className={className}>
-      <Label htmlFor={name} className="mb-2">
+      <Label htmlFor={id} className="mb-2">
         {label}
       </Label>
       {multiline ? (
@@ -103,11 +112,11 @@ export function Field({ name, label, hint, multiline, rows = 4, className, ...pr
         <Input {...common} {...props} />
       )}
       {error ? (
-        <p id={`${name}-error`} className="mt-1.5 text-xs text-destructive">
+        <p id={`${id}-error`} className="mt-1.5 text-xs text-destructive">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${name}-hint`} className="mt-1.5 text-xs text-muted-foreground">
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted-foreground">
           {hint}
         </p>
       ) : null}

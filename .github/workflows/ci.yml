@@ -33,7 +33,7 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
 
   e2e:
-    # Proposal -> accept -> contract -> sign -> signed PDF hash check -> invoice -> deposit and balance paid, at desktop and 390px widths.
+    # Proposal -> accept -> contract -> sign -> signed PDF hash check -> invoice -> deposit and balance paid; lead form, questionnaire and booking; at desktop and 390px widths.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:

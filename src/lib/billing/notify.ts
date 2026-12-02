@@ -1,22 +1,12 @@
-import { and, eq } from "drizzle-orm";
-import { users, workspaceMembers } from "@/db/schema";
 import type { AnyDb } from "@/db/types";
 import { invoiceSentEmail, paymentReceiptEmail, paymentReceivedEmail } from "@/emails/invoices";
 import type { Mailer } from "@/lib/email";
 import { formatEventDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
+import { ownerEmails } from "@/lib/workspaces";
 import { getInvoice } from "./invoices";
 import { formatInvoiceNumber } from "./schedule";
 import type { WebhookOutcome } from "./webhooks";
-
-async function studioEmails(db: AnyDb, workspaceId: string) {
-  const rows = await db
-    .select({ email: users.email })
-    .from(workspaceMembers)
-    .innerJoin(users, eq(users.id, workspaceMembers.userId))
-    .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.role, "owner")));
-  return rows.map((r) => r.email);
-}
 
 /** Emails the client the invoice link. Called after the invoice is sent. */
 export async function emailInvoice(
@@ -78,7 +68,7 @@ export async function emailPaymentOutcome(
     });
     await mailer.send({ to: detail.client.email, ...receipt });
   }
-  const owners = await studioEmails(db, outcome.workspaceId);
+  const owners = await ownerEmails(db, outcome.workspaceId);
   if (owners.length > 0) {
     const notice = await paymentReceivedEmail({
       studioName,

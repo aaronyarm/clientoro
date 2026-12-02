@@ -223,6 +223,8 @@ export const notes = pgTable(
     clientId: uuid("client_id").notNull(),
     projectId: uuid("project_id"),
     authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+    /** Where a note without an author came from, e.g. the name of the inquiry form. */
+    source: text("source"),
     body: text("body").notNull(),
     ...timestamps,
   },
@@ -261,6 +263,11 @@ export const ACTIVITY_KINDS = [
   "payment_failed",
   "invoice_reminder_sent",
   "late_fee_added",
+  "form_submitted",
+  "questionnaire_sent",
+  "questionnaire_completed",
+  "booking_created",
+  "booking_cancelled",
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
@@ -685,6 +692,248 @@ export const stripeEvents = pgTable("stripe_events", {
   receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+// --- Forms and questionnaires (M05) ---------------------------------------
+
+export const FORM_KINDS = ["lead", "questionnaire"] as const;
+export const formKind = pgEnum("form_kind", FORM_KINDS);
+
+/** One field of a form. The shape is validated by `formFieldsSchema` in src/lib/forms/fields.ts. */
+export type FormFieldRecord = {
+  id: string;
+  type: string;
+  label: string;
+  help: string | null;
+  required: boolean;
+  options: string[];
+  mapTo: string | null;
+  showIf: { fieldId: string; equals: string } | null;
+};
+export type FormAnswers = Record<string, string | string[]>;
+
+/** A lead form (public, creates an inquiry) or a questionnaire (sent to a project's client). */
+export const forms = pgTable(
+  "forms",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    kind: formKind("kind").notNull(),
+    /** The studio's own name for it. */
+    name: text("name").notNull(),
+    /** Heading the client sees. */
+    title: text("title").notNull(),
+    intro: text("intro"),
+    /** Shown after a lead form is sent. */
+    thankYou: text("thank_you"),
+    fields: jsonb("fields").$type<FormFieldRecord[]>().default([]).notNull(),
+    /** Public link and embed token (lead forms). */
+    token: text("token").notNull().unique(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    unique("forms_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("forms_workspace_idx").on(t.workspaceId, t.kind),
+  ],
+);
+
+export const FORM_REQUEST_STATUSES = ["sent", "completed"] as const;
+export const formRequestStatus = pgEnum("form_request_status", FORM_REQUEST_STATUSES);
+
+/** A questionnaire sent to a project's client. Fields are frozen at send time. */
+export const formRequests = pgTable(
+  "form_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    formId: uuid("form_id").notNull(),
+    projectId: uuid("project_id").notNull(),
+    title: text("title").notNull(),
+    intro: text("intro"),
+    fields: jsonb("fields").$type<FormFieldRecord[]>().notNull(),
+    status: formRequestStatus("status").default("sent").notNull(),
+    token: text("token").notNull().unique(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    unique("form_requests_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("form_requests_workspace_project_idx").on(t.workspaceId, t.projectId),
+    foreignKey({
+      name: "form_requests_form_fk",
+      columns: [t.workspaceId, t.formId],
+      foreignColumns: [forms.workspaceId, forms.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "form_requests_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/** Answers to a lead form or a questionnaire request. */
+export const formSubmissions = pgTable(
+  "form_submissions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    formId: uuid("form_id").notNull(),
+    requestId: uuid("request_id"),
+    clientId: uuid("client_id"),
+    projectId: uuid("project_id"),
+    /** The fields as the client saw them, so later edits to the form don't change old answers. */
+    fields: jsonb("fields").$type<FormFieldRecord[]>().notNull(),
+    answers: jsonb("answers").$type<FormAnswers>().notNull(),
+    /** SHA-256 of the sender's IP and the form, for rate limiting. Not the IP itself. */
+    senderHash: text("sender_hash"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("form_submissions_workspace_form_idx").on(t.workspaceId, t.formId, t.createdAt),
+    index("form_submissions_sender_idx").on(t.senderHash, t.createdAt),
+    uniqueIndex("form_submissions_request_idx").on(t.requestId),
+    foreignKey({
+      name: "form_submissions_form_fk",
+      columns: [t.workspaceId, t.formId],
+      foreignColumns: [forms.workspaceId, forms.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "form_submissions_request_fk",
+      columns: [t.workspaceId, t.requestId],
+      foreignColumns: [formRequests.workspaceId, formRequests.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "form_submissions_client_fk",
+      columns: [t.workspaceId, t.clientId],
+      foreignColumns: [clients.workspaceId, clients.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "form_submissions_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("set null"),
+  ],
+);
+
+// --- Scheduling (M05) -------------------------------------------------------
+
+/** Weekly working hours: day 0 is Sunday; times are "HH:MM" in the link's time zone. */
+export type WeeklyHours = { day: number; start: string; end: string }[];
+
+export const bookingLinks = pgTable(
+  "booking_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    durationMinutes: integer("duration_minutes").default(30).notNull(),
+    bufferBeforeMinutes: integer("buffer_before_minutes").default(0).notNull(),
+    bufferAfterMinutes: integer("buffer_after_minutes").default(0).notNull(),
+    /** How soon a client can book, in hours from now. */
+    minNoticeHours: integer("min_notice_hours").default(24).notNull(),
+    /** How far ahead a client can book, in days. */
+    maxDaysAhead: integer("max_days_ahead").default(30).notNull(),
+    timezone: text("timezone").notNull(),
+    location: text("location"),
+    hours: jsonb("hours").$type<WeeklyHours>().notNull(),
+    /** Also open a project in the inquiry stage for each booking. */
+    createsProject: boolean("creates_project").default(true).notNull(),
+    active: boolean("active").default(true).notNull(),
+    token: text("token").notNull().unique(),
+    ...timestamps,
+  },
+  (t) => [
+    unique("booking_links_workspace_id_id_key").on(t.workspaceId, t.id),
+    check("booking_links_duration_check", sql`${t.durationMinutes} between 5 and 480`),
+    check(
+      "booking_links_buffers_check",
+      sql`${t.bufferBeforeMinutes} between 0 and 240 and ${t.bufferAfterMinutes} between 0 and 240`,
+    ),
+    check("booking_links_notice_check", sql`${t.minNoticeHours} between 0 and 720`),
+    check("booking_links_ahead_check", sql`${t.maxDaysAhead} between 1 and 365`),
+  ],
+);
+
+export const BOOKING_STATUSES = ["confirmed", "cancelled"] as const;
+export const bookingStatus = pgEnum("booking_status", BOOKING_STATUSES);
+
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    bookingLinkId: uuid("booking_link_id").notNull(),
+    clientId: uuid("client_id").notNull(),
+    projectId: uuid("project_id"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    /** The time kept free around it: start minus the buffer before, end plus the buffer after. */
+    blockedFrom: timestamp("blocked_from", { withTimezone: true }).notNull(),
+    blockedUntil: timestamp("blocked_until", { withTimezone: true }).notNull(),
+    status: bookingStatus("status").default("confirmed").notNull(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    notes: text("notes"),
+    /** SHA-256 of the booker's IP and the workspace, for rate limiting. Not the IP itself. */
+    senderHash: text("sender_hash"),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    unique("bookings_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("bookings_workspace_time_idx").on(t.workspaceId, t.startsAt),
+    index("bookings_sender_idx").on(t.senderHash, t.createdAt),
+    // Exact double bookings fail in the database too; overlaps are checked under a lock.
+    uniqueIndex("bookings_confirmed_start_idx")
+      .on(t.workspaceId, t.startsAt)
+      .where(sql`status = 'confirmed'`),
+    check("bookings_range_check", sql`${t.endsAt} > ${t.startsAt}`),
+    check(
+      "bookings_blocked_check",
+      sql`${t.blockedFrom} <= ${t.startsAt} and ${t.blockedUntil} >= ${t.endsAt}`,
+    ),
+    foreignKey({
+      name: "bookings_link_fk",
+      columns: [t.workspaceId, t.bookingLinkId],
+      foreignColumns: [bookingLinks.workspaceId, bookingLinks.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "bookings_client_fk",
+      columns: [t.workspaceId, t.clientId],
+      foreignColumns: [clients.workspaceId, clients.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "bookings_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("set null"),
+  ],
+);
+
+/** A connected Google Calendar whose busy times hide booking slots. Tokens are encrypted. */
+export const calendarConnections = pgTable("calendar_connections", {
+  workspaceId: uuid("workspace_id")
+    .primaryKey()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  provider: text("provider").default("google").notNull(),
+  connectedBy: uuid("connected_by").references(() => users.id, { onDelete: "set null" }),
+  accountEmail: text("account_email"),
+  refreshTokenEncrypted: text("refresh_token_encrypted").notNull(),
+  ...timestamps,
+});
+
 export const clientsRelations = relations(clients, ({ one, many }) => ({
   workspace: one(workspaces, { fields: [clients.workspaceId], references: [workspaces.id] }),
   projects: many(projects),
@@ -699,3 +948,9 @@ export type Invoice = typeof invoices.$inferSelect;
 export type InvoiceLine = typeof invoiceLines.$inferSelect;
 export type PaymentScheduleItem = typeof paymentScheduleItems.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
+export type Form = typeof forms.$inferSelect;
+export type FormRequest = typeof formRequests.$inferSelect;
+export type FormSubmission = typeof formSubmissions.$inferSelect;
+export type BookingLink = typeof bookingLinks.$inferSelect;
+export type Booking = typeof bookings.$inferSelect;
+export type CalendarConnection = typeof calendarConnections.$inferSelect;

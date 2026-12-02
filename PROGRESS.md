@@ -131,3 +131,50 @@ Waiting for owner approval: unchanged from M01.
 - M11 note: payments and sent invoices also block a workspace cascade delete.
 
 Waiting for owner approval: the payments model is now "studio's own Stripe key" (owner's decision this session). Other items are unchanged from M01.
+
+## M05 — Lead forms, questionnaires, scheduler
+
+- Date: 2026-12-02
+- Status: done
+- Migrations `0004_forms_scheduler` and `0005_booking_rate_limit` (adds `bookings.sender_hash`): `forms` (lead or questionnaire, fields as JSON, public token), `form_requests` (a questionnaire sent to a project, fields frozen at send time), `form_submissions` (answers with the fields as the client saw them), `booking_links`, `bookings`, `calendar_connections` (Google refresh token encrypted) and `notes.source`. Also new activity kinds: form sent, questionnaire sent and answered, booking made and cancelled.
+- Forms (`src/lib/forms`): a plain builder (add, edit, reorder, remove, required, "show only when" an earlier choice has a given answer). One function, `visibleFields`, decides what's shown in the browser and what's kept on the server, so hidden questions are never required and their answers are never stored. Conditions can only point at earlier questions, and moving or deleting a source clears stale conditions. Answers are checked by type: email, date, number and choices from the list.
+- Inquiry forms: hosted at `/f/<token>`, embeddable with `?embed=1`. The form page gives an iframe snippet with a small script that resizes the frame. Only `/f/*` may be framed (`frame-ancestors *`); everything else now sends `frame-ancestors 'none'` as well as `X-Frame-Options: DENY`. Name and email are always asked and required. Phone, event date and message fill the client, the project and a note, and other answers go into the note. A reply creates a client and an Inquiry project in the form's workspace and emails the owners.
+  - Decision: a repeat email reuses the existing client and adds a project.
+  - Spam: a honeypot field, and a limit of 5 replies per sender per form per 10 minutes. The limit counts a SHA-256 of the IP and the form; the IP isn't stored. Requests with no IP (no proxy header) share one bucket, so the limit still holds.
+  - Mapped questions: a question stops filling the client or project when its answer type no longer fits (for example "Event date" changed to a short answer). Its answer goes into the note instead, never into the date column.
+- Questionnaires: sent from the project page with a private link `/p/questionnaire/<token>` by email. The client answers once (locked request, plus a unique submission per request). The studio sees the answers and the status "Answered", and gets an email. The portal list waits for M06.
+- Scheduler (`src/lib/scheduling`):
+  - Booking links set length, weekly hours, time zone, buffers before and after, minimum notice, days ahead, and an optional project per booking. Slots are wall-clock times in the link's zone, computed with `@date-fns/tz` (small, MIT). Times skipped when clocks go forward are left out.
+  - Bookings never overlap across all of a workspace's links, buffers included (buffers don't stack). The server recomputes the open slots and never trusts the posted time. `bookSlot` checks under a `FOR UPDATE` lock on the workspace row, so the check works the same on PGlite, the PGlite server and Postgres; btree_gist isn't available on the PGlite server. PGlite runs one transaction at a time, so the concurrent-booking test never actually waits on the lock: **the lock has not been tested under real contention on Postgres.** A partial unique index on (workspace, start) for confirmed bookings backs it up.
+  - Abuse: the booking form has the same honeypot, and a sender (hashed IP and workspace, shared bucket without an IP) can make at most 3 bookings per studio per hour.
+  - Booking emails the client a confirmation with an .ics invite, and emails the owners. The studio can cancel; clients change times by replying until the portal.
+- Google Calendar (optional, env-flagged by `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`/`ENCRYPTION_KEY`): OAuth with a state cookie, `calendar.freebusy` scope only, fetch-based (no SDK), refresh token encrypted. Busy times hide slots and are checked again at booking. Disconnecting revokes the token and falls back to Clientoro's own bookings.
+  - Decision: if Google errors, slots and bookings use Clientoro's own bookings only, so an outage doesn't close the booking page. A time busy only in Google could be booked during an outage.
+- Studio UI: Forms (list, builder with share link and embed code, latest replies), questionnaire answers page, project page (questionnaire section, questionnaires in the documents list), Bookings (coming up, cancel, booking links, Google Calendar panel), booking-link editor. The rail gains Bookings and Forms. Notes from a form show the form's name instead of "Former member".
+- Tests run: `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass. `pnpm test` has 100 tests; the new ones cover:
+  - conditions and answer checks;
+  - a lead form posting into the right workspace and nowhere else, with client reuse;
+  - required answers, unknown tokens, the rate limit and archived forms;
+  - locked name and email;
+  - questionnaire freeze, answer once, and isolation;
+  - slots in a time zone, across the March clock change, the skipped hour, notice, buffers and busy times;
+  - three concurrent bookings of overlapping times (exactly one succeeds);
+  - back-to-back bookings and overlaps across two links;
+  - off-grid, past, after-hours and closed-day times refused;
+  - cancel frees the slot;
+  - Google busy times hiding a slot, the Google-error fallback, and disconnect falling back;
+  - the OAuth URL scopes, and code exchange and free/busy against a fake Google;
+  - the booking rate limit (including no-IP senders), the .ics invite's escaping and UTC times, and a mapped question whose type changed.
+- Fixed a flaky M04 test: the encryption tamper check sometimes changed nothing (it replaced a character with the same one). It now flips a ciphertext bit.
+- `pnpm e2e` passes at 1440px and 390px (both specs, 6 tests), with a new `e2e/forms-scheduler.spec.ts`:
+  - build a lead form with a conditional question;
+  - check the frame headers on `/f` and elsewhere;
+  - a visitor sees the conditional question appear only for "Referral", is told it's required, and sends;
+  - the form works inside an iframe on another page;
+  - the project appears in the pipeline with the answers;
+  - a questionnaire with a conditional question is sent, answered and read;
+  - a booking link is set up and a slot booked; the slot disappears and can't be booked again; the studio sees the booking.
+- Screenshots reviewed: forms builder (desktop), lead form (390px) and embedded, project from a form (both widths; fixed the "Former member" label), questionnaire answers, booking page, booking details (390px), booking-link editor (390px), Bookings page (both widths), form builder and slot picker at 390px.
+- Seen in the E2E app log: two Better Auth session reads failed with `portal "" does not exist` on the PGlite server stand-in (one connection, concurrent queries). The tests passed. This has not been checked against real Postgres.
+- Never run: real Google OAuth or Calendar (no Google credentials here), real email, `docker compose`, the CI e2e job. No test checks the booking and inquiry emails' content beyond the invite.
+- Not built (out of scope): client self-service reschedule and cancel (M06 portal), round-robin, payments on booking, workflows (M07).

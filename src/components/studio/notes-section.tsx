@@ -51,12 +51,18 @@ export function NotesSection({
                 aria-hidden
                 className="grid size-8 shrink-0 place-items-center bg-peach text-[0.7rem] font-medium text-indigo"
               >
-                {note.authorName ? initials(note.authorName) : "?"}
+                {note.authorName
+                  ? initials(note.authorName)
+                  : note.source
+                    ? initials(note.source)
+                    : "?"}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="text-sm">
-                    <span className="font-medium">{note.authorName ?? "Former member"}</span>
+                    <span className="font-medium">
+                      {note.authorName ?? note.source ?? "Former member"}
+                    </span>
                     <span className="type-data ml-2 text-[0.7rem] text-muted-foreground">
                       {formatTimestamp(note.createdAt, timeZone)}
                     </span>

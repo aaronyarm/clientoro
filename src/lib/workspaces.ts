@@ -1,4 +1,4 @@
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { users, workspaceMembers, workspaces } from "@/db/schema";
 import type { AnyDb } from "@/db/types";
 import type { Deployment } from "./deployment";
@@ -79,4 +79,14 @@ export async function getMembership(db: AnyDb, userId: string) {
     .where(eq(workspaceMembers.userId, userId))
     .limit(1);
   return row ?? null;
+}
+
+/** Email addresses of the workspace owners, for studio notifications. */
+export async function ownerEmails(db: AnyDb, workspaceId: string): Promise<string[]> {
+  const rows = await db
+    .select({ email: users.email })
+    .from(workspaceMembers)
+    .innerJoin(users, eq(users.id, workspaceMembers.userId))
+    .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.role, "owner")));
+  return rows.map((r) => r.email);
 }

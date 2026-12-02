@@ -71,6 +71,7 @@ export async function listNotes(
       projectTitle: projects.title,
       createdAt: notes.createdAt,
       authorName: users.name,
+      source: notes.source,
     })
     .from(notes)
     .leftJoin(users, eq(users.id, notes.authorId))
