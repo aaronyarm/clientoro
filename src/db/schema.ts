@@ -112,7 +112,8 @@ export const workspaces = pgTable(
     plan: workspacePlan("plan").default("self_host").notNull(),
     /**
      * Cloud only: end of the free trial. Null until billing is switched on for the
-     * instance; then it is set on the studio's next visit (see src/lib/subscription).
+     * instance; then set at sign-up, or for older studios by the next worker tick
+     * or visit, whichever comes first (see src/lib/subscription).
      */
     trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
     /**

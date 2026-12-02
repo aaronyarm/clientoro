@@ -65,15 +65,18 @@ async function Billing({ searchParams }: Pick<PageProps<"/app/billing">, "search
   const date = (d: Date) =>
     new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: workspace.timezone }).format(d);
   const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
+  // After checkout the subscription is recorded when Polar's webhook arrives,
+  // usually within seconds. Refresh a few times, then stop.
+  const tries = Number(params.tries ?? 0) || 0;
   const waiting = params.checkout === "done" && access.state !== "subscribed";
+  const refreshAgain = waiting && tries < 10;
   const isOwner = role === "owner";
 
   return (
     <>
       <PageHeader back={back} title="Plan" />
-      {waiting ? (
-        // The subscription is recorded when the provider's webhook arrives, usually within seconds.
-        <meta httpEquiv="refresh" content="3" />
+      {refreshAgain ? (
+        <meta httpEquiv="refresh" content={`3;url=/app/billing?checkout=done&tries=${tries + 1}`} />
       ) : null}
       {error ? (
         <p role="alert" className="mb-8 max-w-prose border-l-2 border-destructive pl-3 text-sm">
@@ -81,7 +84,12 @@ async function Billing({ searchParams }: Pick<PageProps<"/app/billing">, "search
         </p>
       ) : null}
       <Section title="Your plan">
-        <Status access={access} plan={planName(workspace.plan)} date={date} waiting={waiting} />
+        <Status
+          access={access}
+          plan={planName(workspace.plan)}
+          date={date}
+          waiting={waiting ? (refreshAgain ? "checking" : "gave_up") : null}
+        />
         {access.state === "subscribed" && isOwner ? (
           <form action={openPortalAction} className="mt-5">
             <Button type="submit" variant="outline">
@@ -110,12 +118,20 @@ function Status({
   access: Access;
   plan: string;
   date: (d: Date) => string;
-  waiting: boolean;
+  waiting: "checking" | "gave_up" | null;
 }) {
-  if (waiting) {
+  if (waiting === "checking") {
     return (
       <p data-access="confirming" className="max-w-prose leading-relaxed">
-        Payment received. Confirming your subscription; this page refreshes by itself.
+        Waiting for Polar to confirm the subscription. This page refreshes by itself.
+      </p>
+    );
+  }
+  if (waiting === "gave_up") {
+    return (
+      <p data-access="confirming" className="max-w-prose leading-relaxed">
+        Polar hasn&apos;t confirmed a subscription yet. If you completed the payment, reload this
+        page in a minute; Polar also emails a receipt.
       </p>
     );
   }

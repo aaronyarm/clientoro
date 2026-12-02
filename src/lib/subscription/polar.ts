@@ -31,8 +31,7 @@ function base64ToBytes(value: string): Uint8Array | null {
  * Polar signs `${webhook-id}.${webhook-timestamp}.${body}` with HMAC-SHA256
  * (Standard Webhooks), with a 5-minute timestamp tolerance. Secrets made before
  * 8 September 2026 use the UTF-8 bytes of the whole `whsec_...` string as the
- * key; newer ones use the base64-decoded part after `whsec_`. Both are tried, as
- * Polar's own SDK does (checked in @polar-sh/sdk 1.3.3 on 2 December 2026).
+ * key; newer ones use the base64-decoded part after `whsec_`. Both are tried.
  */
 export async function verifyPolarSignature(
   rawBody: string,

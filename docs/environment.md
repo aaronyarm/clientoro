@@ -58,14 +58,14 @@ Copy `.env.example` to `.env` and replace each `change-me` value. Never commit `
 
 Self-hosters leave these unset. Billing turns on only with `DEPLOYMENT=cloud` and every `POLAR_*` variable below except `POLAR_SERVER` and `POLAR_API_URL`. See [cloud billing](cloud-billing.md).
 
-| Variable                                                                                                                 | Required          | What it does                                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------ | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `POLAR_ACCESS_TOKEN`                                                                                                     | For cloud billing | Polar organization access token.                                                                                            |
-| `POLAR_WEBHOOK_SECRET`                                                                                                   | For cloud billing | Secret of the Polar webhook pointed at `/api/subscription/webhook`.                                                         |
-| `POLAR_PRODUCT_SOLO_MONTHLY`, `POLAR_PRODUCT_SOLO_YEARLY`, `POLAR_PRODUCT_STUDIO_MONTHLY`, `POLAR_PRODUCT_STUDIO_YEARLY` | For cloud billing | Polar product ids for the four prices.                                                                                      |
-| `POLAR_SERVER`                                                                                                           | No (`sandbox`)    | `sandbox` or `production`.                                                                                                  |
-| `CLOUD_TRIAL_DAYS`                                                                                                       | No (`7`)          | Free trial length. The trial starts at sign-up, or for studios that already exist, on their first visit once billing is on. |
-| `POLAR_API_URL`                                                                                                          | No                | Tests only: points the Polar client at a local stand-in. Never set it in production.                                        |
+| Variable                                                                                                                 | Required          | What it does                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| `POLAR_ACCESS_TOKEN`                                                                                                     | For cloud billing | Polar organization access token.                                                                                |
+| `POLAR_WEBHOOK_SECRET`                                                                                                   | For cloud billing | Secret of the Polar webhook pointed at `/api/subscription/webhook`.                                             |
+| `POLAR_PRODUCT_SOLO_MONTHLY`, `POLAR_PRODUCT_SOLO_YEARLY`, `POLAR_PRODUCT_STUDIO_MONTHLY`, `POLAR_PRODUCT_STUDIO_YEARLY` | For cloud billing | Polar product ids for the four prices.                                                                          |
+| `POLAR_SERVER`                                                                                                           | No (`sandbox`)    | `sandbox` or `production`.                                                                                      |
+| `CLOUD_TRIAL_DAYS`                                                                                                       | No (`7`)          | Free trial length. The trial starts at sign-up, or for studios that already exist, when billing is switched on. |
+| `POLAR_API_URL`                                                                                                          | No                | Tests only: points the Polar client at a local stand-in. Never set it in production.                            |
 
 ## AI (optional)
 
