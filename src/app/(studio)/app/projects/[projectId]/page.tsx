@@ -34,6 +34,7 @@ import { listForms } from "@/lib/forms/forms";
 import { listRequestsForProject } from "@/lib/forms/questionnaires";
 import { listProjectFiles } from "@/lib/portal/files";
 import { listMessages } from "@/lib/portal/messages";
+import { listContractTemplates } from "@/lib/docs/contract-templates";
 import { listRuns } from "@/lib/workflows/engine";
 import { requireStudioContext } from "@/lib/session";
 
@@ -58,19 +59,31 @@ async function ProjectDetail({
   const found = await getProject(db, workspace.id, projectId);
   if (!found) notFound();
   const { project, client } = found;
-  const [notes, activity, proposals, contracts, invoices, requests, forms, messages, files, runs] =
-    await Promise.all([
-      listNotes(db, workspace.id, { projectId: project.id }),
-      listActivity(db, workspace.id, { projectId: project.id }),
-      listProposalsForProject(db, workspace.id, project.id),
-      listContractsForProject(db, workspace.id, project.id),
-      listInvoicesForProject(db, workspace.id, project.id),
-      listRequestsForProject(db, workspace.id, project.id),
-      listForms(db, workspace.id),
-      listMessages(db, workspace.id, project.id),
-      listProjectFiles(db, workspace.id, project.id),
-      listRuns(db, workspace.id, { projectId: project.id, limit: 10 }),
-    ]);
+  const [
+    notes,
+    activity,
+    proposals,
+    contracts,
+    invoices,
+    requests,
+    forms,
+    messages,
+    files,
+    runs,
+    contractTemplates,
+  ] = await Promise.all([
+    listNotes(db, workspace.id, { projectId: project.id }),
+    listActivity(db, workspace.id, { projectId: project.id }),
+    listProposalsForProject(db, workspace.id, project.id),
+    listContractsForProject(db, workspace.id, project.id),
+    listInvoicesForProject(db, workspace.id, project.id),
+    listRequestsForProject(db, workspace.id, project.id),
+    listForms(db, workspace.id),
+    listMessages(db, workspace.id, project.id),
+    listProjectFiles(db, workspace.id, project.id),
+    listRuns(db, workspace.id, { projectId: project.id, limit: 10 }),
+    listContractTemplates(db, workspace.id),
+  ]);
   const questionnaires = forms.filter((f) => f.kind === "questionnaire");
   const documents = [
     ...proposals.map((p) => ({
@@ -149,7 +162,25 @@ async function ProjectDetail({
                     New proposal
                   </Button>
                 </form>
-                <form action={createContractAction.bind(null, project.id)}>
+                <form
+                  action={createContractAction.bind(null, project.id)}
+                  className="flex items-center gap-1"
+                >
+                  {contractTemplates.length > 0 && (
+                    <select
+                      name="templateId"
+                      aria-label="Start the contract from"
+                      defaultValue=""
+                      className="h-8 max-w-40 border border-input bg-card px-2 text-xs"
+                    >
+                      <option value="">Default text</option>
+                      {contractTemplates.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <Button type="submit" variant="ghost" size="sm">
                     <FileSignature data-icon="inline-start" strokeWidth={1.6} />
                     New contract

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { createProjectAction, deleteClientAction } from "../../actions";
 import { createPortalLinkAction, revokePortalAccessAction } from "../../portal-actions";
 import { ActivityTimeline } from "@/components/studio/activity-timeline";
+import { DocumentList } from "@/components/import/document-list";
 import { DateTile } from "@/components/studio/date-tile";
 import { ConfirmAction } from "@/components/studio/confirm-action";
 import { DeleteClientButton } from "@/components/studio/delete-client-button";
@@ -22,6 +23,8 @@ import { getClient } from "@/lib/crm/clients";
 import { listNotes } from "@/lib/crm/notes";
 import { listProjects } from "@/lib/crm/projects";
 import { formatEventDate, formatTimestamp } from "@/lib/format";
+import { aiFromEnv } from "@/lib/import/ai";
+import { listImportDocuments } from "@/lib/import/documents";
 import { portalSummary } from "@/lib/portal/access";
 import { requireStudioContext } from "@/lib/session";
 
@@ -45,11 +48,12 @@ async function ClientDetail({
   const db = getDb();
   const client = await getClient(db, workspace.id, clientId);
   if (!client) notFound();
-  const [projects, notes, activity, portal] = await Promise.all([
+  const [projects, notes, activity, portal, documents] = await Promise.all([
     listProjects(db, workspace.id, { clientId: client.id }),
     listNotes(db, workspace.id, { clientId: client.id }),
     listActivity(db, workspace.id, { clientId: client.id }),
     portalSummary(db, workspace.id, client.id),
+    listImportDocuments(db, workspace.id, client.id),
   ]);
   const day = (d: Date) =>
     new Intl.DateTimeFormat("en-US", {
@@ -149,6 +153,20 @@ async function ClientDetail({
               </ActionForm>
             </details>
           </Section>
+
+          {documents.length > 0 && (
+            <Section title="Imported documents">
+              <p className="mb-4 text-sm text-muted-foreground">
+                Only your studio sees these; they aren&apos;t in {client.name}&apos;s portal.
+              </p>
+              <DocumentList
+                items={documents}
+                aiOn={aiFromEnv() !== null}
+                timeZone={workspace.timezone}
+                showClient={false}
+              />
+            </Section>
+          )}
 
           <NotesSection
             notes={notes}

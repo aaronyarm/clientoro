@@ -1139,6 +1139,134 @@ export const workflowRuns = pgTable(
   ],
 );
 
+// ---------------------------------------------------------------------------
+// Importer (M08): CSV imports with a per-row report, imported PDFs, and
+// contract templates (the target for a rebuilt contract).
+// ---------------------------------------------------------------------------
+
+export const IMPORT_SOURCES = ["honeybook", "dubsado", "other"] as const;
+export type ImportSource = (typeof IMPORT_SOURCES)[number];
+export const importSource = pgEnum("import_source", IMPORT_SOURCES);
+
+export const IMPORT_KINDS = ["contacts", "projects"] as const;
+export type ImportKind = (typeof IMPORT_KINDS)[number];
+export const importKind = pgEnum("import_kind", IMPORT_KINDS);
+
+export const IMPORT_STATUSES = ["mapping", "running", "done", "failed"] as const;
+export type ImportStatus = (typeof IMPORT_STATUSES)[number];
+export const importStatus = pgEnum("import_status", IMPORT_STATUSES);
+
+export const DATE_ORDERS = ["mdy", "dmy", "ymd"] as const;
+export type DateOrder = (typeof DATE_ORDERS)[number];
+
+/** One row of an import report: row number, outcome and reason only (no personal data). */
+export type ImportRowResult = {
+  /** 1-based line in the file, counting the header as line 1. */
+  row: number;
+  outcome: "imported" | "skipped" | "review";
+  message: string;
+  clientId?: string;
+  projectId?: string;
+};
+
+/** Column index (0-based) for each target; notes may take several columns. */
+export type ImportMapping = Record<string, number | number[] | null>;
+
+export const imports = pgTable(
+  "imports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    source: importSource("source").notNull(),
+    kind: importKind("kind").notNull(),
+    fileName: text("file_name").notNull(),
+    status: importStatus("status").default("mapping").notNull(),
+    /** The uploaded rows, kept only until the import runs. */
+    rows: jsonb("rows").$type<string[][] | null>(),
+    headers: jsonb("headers").$type<string[]>().notNull(),
+    rowCount: integer("row_count").notNull(),
+    mapping: jsonb("mapping").$type<ImportMapping | null>(),
+    dateOrder: text("date_order").$type<DateOrder>().default("mdy").notNull(),
+    imported: integer("imported").default(0).notNull(),
+    skipped: integer("skipped").default(0).notNull(),
+    review: integer("review").default(0).notNull(),
+    report: jsonb("report").$type<ImportRowResult[]>().default([]).notNull(),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("imports_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("imports_workspace_created_idx").on(t.workspaceId, t.createdAt),
+  ],
+);
+
+export const IMPORT_DOCUMENT_KINDS = ["proposal", "contract", "questionnaire"] as const;
+export type ImportDocumentKind = (typeof IMPORT_DOCUMENT_KINDS)[number];
+export const importDocumentKind = pgEnum("import_document_kind", IMPORT_DOCUMENT_KINDS);
+
+/** What a PDF was turned into, if anything. */
+export type ImportDocumentResult =
+  | { type: "contract_template"; id: string }
+  | { type: "questionnaire"; id: string }
+  | { type: "packages"; ids: string[] };
+
+/**
+ * A PDF brought over from another tool. Studio-only: never shown in the client
+ * portal (unlike project_files).
+ */
+export const importDocuments = pgTable(
+  "import_documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    clientId: uuid("client_id"),
+    uploadedBy: uuid("uploaded_by").references(() => users.id, { onDelete: "set null" }),
+    kind: importDocumentKind("kind").notNull(),
+    name: text("name").notNull(),
+    size: integer("size").notNull(),
+    pages: integer("pages"),
+    storageKey: text("storage_key").notNull(),
+    /** Text pulled from the PDF; empty for scanned or protected files. */
+    text: text("text").default("").notNull(),
+    result: jsonb("result").$type<ImportDocumentResult | null>(),
+    resultBy: text("result_by").$type<"ai" | "manual">(),
+    aiError: text("ai_error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    unique("import_documents_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("import_documents_workspace_idx").on(t.workspaceId, t.createdAt),
+    index("import_documents_client_idx").on(t.workspaceId, t.clientId),
+    check("import_documents_size_check", sql`${t.size} >= 0`),
+    foreignKey({
+      name: "import_documents_client_fk",
+      columns: [t.workspaceId, t.clientId],
+      foreignColumns: [clients.workspaceId, clients.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/** Reusable contract text. A new contract can start from one instead of the default. */
+export const contractTemplates = pgTable(
+  "contract_templates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    body: text("body").notNull(),
+    ...timestamps,
+  },
+  (t) => [unique("contract_templates_workspace_id_id_key").on(t.workspaceId, t.id)],
+);
+
 export const clientsRelations = relations(clients, ({ one, many }) => ({
   workspace: one(workspaces, { fields: [clients.workspaceId], references: [workspaces.id] }),
   projects: many(projects),
@@ -1164,3 +1292,6 @@ export type ProjectFile = typeof projectFiles.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 export type Workflow = typeof workflows.$inferSelect;
 export type WorkflowRun = typeof workflowRuns.$inferSelect;
+export type Import = typeof imports.$inferSelect;
+export type ImportDocument = typeof importDocuments.$inferSelect;
+export type ContractTemplate = typeof contractTemplates.$inferSelect;

@@ -18,6 +18,7 @@ import { documentHash, isPublicToken, newPublicToken, sha256Hex } from "@/lib/es
 import { renderMergeFields, unknownMergeFields, type MergeContext } from "@/lib/esign/merge";
 import { formatMoney, sumLines } from "@/lib/money";
 import type { Storage } from "@/lib/storage";
+import { getContractTemplate } from "./contract-templates";
 import { DEFAULT_CONTRACT_BODY } from "./default-contract";
 import { advanceStage, type ProposalResult } from "./proposals";
 import type { ContractInput } from "./validation";
@@ -39,8 +40,20 @@ export type BuildPdf = (input: {
 const contractScope = (workspaceId: string, contractId: string) =>
   and(eq(contracts.workspaceId, workspaceId), eq(contracts.id, contractId));
 
-export async function createContract(db: AnyDb, workspaceId: string, projectId: string) {
+/** A new draft contract, from the default text or one of the studio's templates. */
+export async function createContract(
+  db: AnyDb,
+  workspaceId: string,
+  projectId: string,
+  templateId: string | null = null,
+) {
   if (!isUuid(projectId)) return null;
+  let body = DEFAULT_CONTRACT_BODY;
+  if (templateId) {
+    const template = await getContractTemplate(db, workspaceId, templateId);
+    if (!template) return null;
+    body = template.body;
+  }
   const [project] = await db
     .select({ id: projects.id, title: projects.title })
     .from(projects)
@@ -66,7 +79,7 @@ export async function createContract(db: AnyDb, workspaceId: string, projectId: 
       projectId,
       proposalId: accepted?.id ?? null,
       title: `${project.title} agreement`,
-      body: DEFAULT_CONTRACT_BODY,
+      body,
       token: newPublicToken(),
     })
     .returning();

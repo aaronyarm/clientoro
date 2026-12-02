@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
+import { listImportDocuments } from "@/lib/import/documents";
+import { getStorage } from "@/lib/storage/server";
 import { createClient, deleteClient, updateClient } from "@/lib/crm/clients";
 import type { FormState } from "@/lib/crm/form-state";
 import { addNote, deleteNote } from "@/lib/crm/notes";
@@ -66,7 +68,13 @@ export async function updateClientAction(
 
 export async function deleteClientAction(clientId: string): Promise<FormState> {
   const { db, workspaceId } = await studio();
+  // Imported PDFs go with the client: note their stored files before the rows cascade away.
+  const docs = await listImportDocuments(db, workspaceId, clientId);
   const result = await deleteClient(db, workspaceId, clientId);
+  if (result === "deleted") {
+    const storage = getStorage();
+    for (const { document } of docs) await storage.delete(document.storageKey);
+  }
   if (result === "has_projects") {
     return { error: "This client has projects, so they can't be deleted. Archive the projects." };
   }

@@ -246,3 +246,46 @@ Waiting for owner approval: the payments model is now "studio's own Stripe key" 
 - Seen in E2E: the worker's connection to the PGlite server is often reset (`read ECONNRESET`) while the app is connected; the spec retries. Raising pglite-server's connection limit to 100 made no difference. Real Postgres hasn't been run here.
 - Never run: the pg-boss `workflow-tick` schedule itself (only `--once`), real email, `docker compose`, the CI e2e job. The contract-signed and booking triggers, and the payment trigger from a real webhook, are covered by the shared event query but have no test of their own (the payment test inserts the activity rows directly). No test checks that a foreign questionnaire id is refused (only the package case).
 - Not built: branches or conditions, per-step send times (steps run within a minute of being due), editing a run in progress.
+
+## M08 — HoneyBook / Dubsado importer and AI template rebuild
+
+- Date: 2026-12-02
+- Status: done
+- Migration `0009_importer`: `imports` (source, kind, headers, the uploaded rows until the import runs, mapping, date order, counts, per-row report), `import_documents` (imported PDFs; composite foreign key to clients; studio-only), `contract_templates`.
+- Libraries: papaparse 5.7 (MIT) for CSV, unpdf 2.2 (MIT) for PDF text.
+- CSV import (`src/lib/import`):
+  - Upload: HoneyBook, Dubsado or another tool; contacts or projects. Up to 2 MB and 5,000 rows. UTF-8 with or without BOM, Excel windows-1252 text, comma, semicolon or tab, quoted newlines. Spreadsheet files, binary files, empty files, header-only files, unclosed quotes and rows with extra values get a plain message with the line, never a 500.
+  - Columns: matched by common header names (the real export headers are not published, and neither search found them), shown with the first rows, and changeable. Address and notes take several columns. The studio picks the date order: month first, day first or year first.
+  - Run: claimed with a guarded update (a double submit runs once), then each row. Contacts dedupe by email (case-insensitive, also inside the file), or by name when there's no email. Projects find their client by email; with no email, by name when exactly one client has it (several with the same name: a new client and a review mark); else they create it; a project with the same client, name and date is skipped. Stage words map to the pipeline; unknown words start as inquiry and the row is marked for review. Unreadable dates are never guessed.
+  - Report: every row is imported, needs review (with what to check) or skipped (with why). It stores line, outcome, reason and the client or project id only; the uploaded rows are deleted when the import runs.
+  - Imports write only `client_created` and `project_created` activity, so they never start a workflow or send an email (tested with every default workflow on).
+- PDFs: magic bytes checked, 10 MB cap, text read from up to 60 pages. Scanned, broken or long files are kept with empty text and no crash. Stored per studio, optionally on a client, shown on the import page and the client page, downloaded through a studio-only route, never in the portal. Deleting a client deletes its imported files.
+  - Without AI: "make a template from the text": a contract template, a questionnaire from the lines ending in "?", or a package with the text as its description.
+  - With AI (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, any OpenAI-compatible API): JSON reply, 90-second timeout, reply size cap, error messages without the provider's body. The reply is validated with zod and the existing form-field, package and contract-template schemas; the result is a draft. Each document becomes a template once (claimed, and rolled back if another attempt won).
+- New contracts can start from a contract template (a select next to "New contract" on the project page). Templates are edited at `/app/templates/[id]`, which flags unknown merge fields.
+- Fixtures in `src/db/fixtures/imports/`: HoneyBook-style and Dubsado-style contacts (10 each) and projects (5 each), a file with mixed problems, and three bad files. Invented names, `example.com` emails, 555-01xx phones. The README there says the headers are guesses.
+- Docs: `docs/migrate-honeybook.md` and `docs/migrate-dubsado.md` with the "not affiliated" line and the §7.8 export statements. `.env.example` and `docker-compose.yml` have the AI settings (empty by default).
+- Decisions for the owner:
+  - The import runs inline in the server action, not as a pg-boss job: 5,000 rows is small, the run is a plain function with a persisted record like the workflow tick, and the queue has never run here. Moving it to the worker later only needs a job that calls `runImport`.
+  - A contact's event date goes into the client's notes (clients have no date column). Projects carry dates.
+  - A rebuilt contract becomes a new `contract_templates` row (there were no contract templates before). The workflow "send contract" step still uses the default text.
+  - `AI_MODEL` is required alongside the two settings in the spec, rather than guessing a model name.
+  - Payments and invoices are never imported; totals become a project note, kept exactly as written (the file's currency may differ from the studio's), and the row is marked for review.
+  - The AI settings are server-wide. On cloud, any studio could run rebuilds on the operator's key with no per-studio limit, and a failed rebuild can be retried without end. Decide limits (or per-studio keys) before turning AI on in cloud.
+- Tests run: `pnpm lint`, `pnpm typecheck`, `pnpm test` (138 tests) and `pnpm build` pass. New tests cover:
+  - acceptance: the HoneyBook-style fixtures import 10 contacts and 5 projects; a second run skips all 15; with every default workflow on, a tick starts no run and sends no email;
+  - the Dubsado-style fixtures with first and last names and day-first dates;
+  - a projects file with names and no emails attaching to the imported contacts, and the report never repeating cell values;
+  - the per-row report on the mixed-problems file (blank row, bad date, bad email, no name, duplicate email in another case), and no names or emails in the report;
+  - each bad file refused with its code and line, and nothing stored;
+  - BOM, windows-1252 and quoted newlines;
+  - another studio's import refused, forged column indexes and date orders refused, and two runs at once importing once;
+  - date, stage and amount parsing;
+  - PDFs: text read, kept on a client, downloaded intact, contract template made once and used for a new contract (not across studios); non-PDF, empty, other studio's client and unknown kinds refused with nothing stored; a PDF with no text kept and the AI step not called; AI rebuild of a questionnaire (bad types and options cleaned) and of packages; bad AI replies recorded without creating anything; the HTTP client's request shape and error handling.
+- `pnpm e2e` passes at 1440px and 390px (5 specs, 12 tests), with a new `e2e/import.spec.ts`: a bad CSV message, contacts and projects imported with the report, the project note with totals, a contract PDF kept on a client and made into a template without AI, and a new contract started from that template.
+- Timing: a 5,000-row contacts import took about 8 seconds on in-memory PGlite. Real Postgres over a network will be slower (several queries per row); a reverse proxy with a short timeout could cut a maximum-size import off. Not measured on Postgres.
+- Screenshots reviewed: import page (desktop), bad-file message (390px; fixed a doubled line number), columns (both widths), report (both widths), client page with an imported PDF (390px), contract template (desktop), project with the template choice (390px).
+- Seen in E2E: one full run timed out on three mobile tests (esign, forms, import); later, two full runs in a row on one server passed except for a test bug since fixed. The cause of the timeouts is unknown. The app log also shows a Next.js "unstable value `new Date()` while prerendering" error for `/p/[token]/projects/[projectId]` (from M06); the page renders and its tests pass. Not fixed here.
+- Never run: a real HoneyBook or Dubsado export (the headers are guesses), any real AI endpoint (only an injected fake and a stubbed fetch), an encrypted PDF, MinIO storage for imported PDFs, unpdf inside the Docker image, `docker compose`, the CI e2e job. No test runs two template rebuilds of one document at once (the claim is in code only).
+- Known gaps: an import left at the column step keeps its uploaded rows until discarded; an import that crashes mid-run stays "importing" with its rows and can't be discarded from the UI. The AI reply size is checked after the whole body is read.
+- Not built: importing invoices or payments, a "create template" path for packages beyond one package per PDF without AI, custom fields, editing an import after it runs (import again instead), moving imports to the worker.

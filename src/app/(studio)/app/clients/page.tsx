@@ -1,4 +1,4 @@
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -19,12 +19,20 @@ export default function ClientsPage({ searchParams }: PageProps<"/app/clients">)
       <PageHeader
         title="Clients"
         actions={
-          <Button asChild size="lg" variant="outline">
-            <Link href="/app/clients/new">
-              <Plus data-icon="inline-start" />
-              New client
-            </Link>
-          </Button>
+          <>
+            <Button asChild size="lg" variant="ghost">
+              <Link href="/app/import">
+                <Upload data-icon="inline-start" strokeWidth={1.6} />
+                Import
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/app/clients/new">
+                <Plus data-icon="inline-start" />
+                New client
+              </Link>
+            </Button>
+          </>
         }
       />
       <Suspense fallback={<LoadingText />}>
@@ -77,7 +85,7 @@ async function ClientList({
         ) : (
           <EmptyState
             title="No clients yet"
-            body="Clients appear here when you add an inquiry or a client."
+            body="Clients appear here when you add an inquiry or a client, or import them from another tool."
             action={
               <Button asChild size="lg">
                 <Link href="/app/inquiries/new">

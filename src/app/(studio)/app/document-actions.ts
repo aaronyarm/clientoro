@@ -217,9 +217,11 @@ export async function deleteProposalAction(proposalId: string): Promise<FormStat
 
 // --- Contracts -----------------------------------------------------------
 
-export async function createContractAction(projectId: string) {
+export async function createContractAction(projectId: string, formData?: FormData) {
   const { db, workspaceId } = await studio();
-  const contract = await createContract(db, workspaceId, projectId);
+  const picked = formData?.get("templateId");
+  const templateId = typeof picked === "string" && picked ? picked : null;
+  const contract = await createContract(db, workspaceId, projectId, templateId);
   if (!contract) redirect("/app/projects");
   redirect(`/app/contracts/${contract.id}`);
 }
