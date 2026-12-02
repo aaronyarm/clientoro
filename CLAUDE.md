@@ -12,7 +12,8 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 - UI: shadcn/ui components (Radix base, copied into `src/components/ui`, ours to edit), lucide icons
 - PostgreSQL 16 + Drizzle ORM (migrations in `src/db/migrations`)
 - Better Auth 1.7 (Drizzle adapter, plural table names, UUID ids)
-- Later milestones: pg-boss, S3/MinIO, React Email + SMTP/SES, pdf-lib, Stripe Connect Standard, Google Calendar
+- Files: S3-compatible storage (MinIO in compose, local disk for dev); email: React Email + nodemailer (SMTP, SES, or log); PDFs: pdf-lib + fontkit
+- Later milestones: pg-boss, Stripe Connect Standard, Google Calendar
 - Tests: Vitest with PGlite (in-memory Postgres, no Docker); Playwright from M03
 - pnpm 12, Node 22 (`.nvmrc`; local machine runs Node 24, which also works)
 - Deploy: `docker compose up` (web, worker, postgres, minio, mailpit); cloud uses the same image with `DEPLOYMENT=cloud`
@@ -22,6 +23,7 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 - Install: `pnpm install`
 - Dev: `pnpm dev` (needs `DATABASE_URL` to a Postgres 16 and `BETTER_AUTH_SECRET` in `.env`)
 - Test: `pnpm test`
+- E2E: `pnpm e2e` against a running app (see `e2e/README.md`; `PW_CHANNEL=chrome` uses installed Chrome)
 - Lint: `pnpm lint` (ESLint + Prettier check); fix formatting with `pnpm format`
 - Typecheck: `pnpm typecheck` (runs `next typegen` first)
 - Build: `pnpm build`
@@ -36,12 +38,19 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 src/app/(marketing)/   public pages (/)
 src/app/(auth)/        /login, /signup
 src/app/(studio)/app/  authenticated studio UI under /app; actions.ts holds its server actions
-src/app/(portal)/      client portal under /p (M06)
+src/app/(portal)/p/    client-facing pages by private token: /p/proposal/[token], /p/contract/[token] (+ /pdf); portal home arrives in M06
 src/app/api/           Better Auth handler, /api/health, webhooks later
 src/db/                schema.ts, client.ts (lazy pg pool), migrations/
 src/components/studio/ studio UI pieces (ActionForm/Field, stage badge and stepper, notes, timeline)
 src/lib/               auth-config.ts (createAuth factory), auth.ts (app instance), session.ts (studio context), workspaces.ts
 src/lib/crm/           clients, projects, notes, activity: workspace-scoped data functions; validation.ts (zod), stages.ts
+src/lib/docs/          packages, proposals, contracts (send, sign, read signed PDF), default contract text
+src/lib/esign/         hashing and public tokens, merge fields, contract text blocks
+src/lib/pdf/           signed contract PDF (pdf-lib + DejaVu Sans from assets/fonts)
+src/lib/storage/       Storage interface: memory (tests), local disk, S3/MinIO; server.ts picks one from env
+src/lib/email/         Mailer interface: memory (tests); server.ts picks smtp, ses or log from env
+src/emails/            React Email templates
+e2e/                   Playwright specs (see e2e/README.md); screenshots in test-results/screens
 src/proxy.ts           optimistic redirect to /login for /app without a session cookie
 src/test/              test helpers: db.ts (PGlite with migrations), factories.ts
 scripts/               migrate.mjs (runtime migrator used in Docker), worker.mjs
@@ -57,6 +66,11 @@ docker/                entrypoint.sh (web | worker | migrate)
 - Child tables reference parents with a composite foreign key `(workspace_id, parent_id)` against a unique `(workspace_id, id)`, so cross-workspace links fail in the database. Server actions never take a workspace id from the client.
 - Design ("Fuji morning"): tokens live in `src/app/globals.css`. The owner's palette runs dawn to dusk, and so does the pipeline: canvas `#F4EAE2`, Inquiry `#ECC8B8`, Proposal `#C0B7BE`, Booked `#7989A7`, Delivered `#3E5079` (also `primary`, the rail and buttons). Square corners everywhere (2px, set through the `--radius-*` tokens), no pill shapes. Stages appear as square swatches (`StageSwatch`, `STAGE_BG`, `STAGE_TEXT`). Hanken Grotesk: light weight, large page titles (`type-display`); IBM Plex Mono only for dates, counts and times (`type-data`). Layout: a narrow indigo rail with the logo mark, icon nav and a vertical wordmark; "New inquiry" sits top right. The contour-band gradient (`ContourSky`) is the one bold element: auth, home and the empty Today page only. Sections open with a dark hairline, not a card. Avoid: rounded cards, pill buttons, shadows, logo top left in a white sidebar, all-caps labels, `A · B` meta strings. Dark styles apply only under a `.dark` class (light only for now).
 - A `"use client"` module can only export components to server code. Put shared helpers and constants in plain modules (e.g. `src/lib/format.ts`).
+- Legal records: a sent contract's frozen text, its document hash, a signed contract and every `signature_events` row are protected by database triggers (migration 0002). Never work around them; void and resend instead. They also stop a workspace cascade delete once a signature exists (to settle in M11).
+- Signing is one transaction (lock, integrity check, build and store PDF, audit row, status, stage). Emails go after commit and never undo a signature.
+- Storage and mail are injected like `db`: data functions take a `Storage`/`Mailer`/`buildPdf` argument; only actions and routes call `getStorage()`/`getMailer()`.
+- Public pages identify everything from the token. Never accept a workspace, contract or client id from the browser on `/p` routes.
+- E-signature copy: "simple electronic signature". Never claim qualified/advanced signatures or "legally binding everywhere" (see `docs/e-signatures.md`).
 - Forms: use `ActionForm` + `Field` from `src/components/studio/form.tsx`. Actions return `FormState` (field errors) or redirect.
 - Sign-up policy: self-host closes sign-up after the first user unless `ALLOW_SIGNUP=true` (then each user gets a separate workspace). Cloud is always open.
 - Code under test takes a `db` argument (type `AnyDb`) so tests run on PGlite with the same migrations. No test-only branches in app code.

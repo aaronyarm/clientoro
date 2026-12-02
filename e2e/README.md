@@ -1,0 +1,12 @@
+# End-to-end tests
+
+Playwright drives a running app. CI starts Postgres, migrates, builds and starts the app, then runs `pnpm e2e`.
+
+Locally without Docker:
+
+1. Start a Postgres-compatible server (for example `npx pglite-server -p 55432` from `@electric-sql/pglite-socket`).
+2. `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/postgres?sslmode=disable node scripts/migrate.mjs`
+3. `pnpm build`, then start the app on port 3311 with `ALLOW_SIGNUP=true EMAIL_PROVIDER=log STORAGE_DRIVER=local`, a throwaway `BETTER_AUTH_SECRET`, and `APP_URL=http://localhost:3311`.
+4. `PW_CHANNEL=chrome pnpm e2e` (uses your installed Chrome) or `pnpm exec playwright install chromium` once, then `pnpm e2e`.
+
+Screenshots from every run are written to `test-results/screens/` for a desktop (1440px) and a mobile (390px) viewport.

@@ -1,4 +1,16 @@
-import { ArrowRight, FolderPlus, PencilLine, StickyNote, UserPlus } from "lucide-react";
+import {
+  ArrowRight,
+  Ban,
+  Check,
+  FileSignature,
+  FileText,
+  FolderPlus,
+  PenLine,
+  PencilLine,
+  StickyNote,
+  UserPlus,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import type { ActivityItem } from "@/lib/crm/activity";
 import { isProjectStage, STAGE_LABELS } from "@/lib/crm/stages";
@@ -11,6 +23,12 @@ const ICONS = {
   project_updated: PencilLine,
   stage_changed: ArrowRight,
   note_added: StickyNote,
+  proposal_sent: FileText,
+  proposal_accepted: Check,
+  proposal_declined: X,
+  contract_sent: FileSignature,
+  contract_signed: PenLine,
+  contract_voided: Ban,
 } as const;
 
 function describe(item: ActivityItem, showContext: boolean): string {
@@ -32,6 +50,24 @@ function describe(item: ActivityItem, showContext: boolean): string {
     }
     case "note_added":
       return typeof data.excerpt === "string" ? `“${data.excerpt}”` : "Note added";
+    case "proposal_sent":
+      return showContext ? `Proposal sent for ${title}` : "Proposal sent";
+    case "proposal_accepted":
+      return showContext
+        ? `${item.clientName} accepted the proposal for ${title}`
+        : "Proposal accepted by the client";
+    case "proposal_declined":
+      return showContext
+        ? `${item.clientName} declined the proposal for ${title}`
+        : "Proposal declined by the client";
+    case "contract_sent":
+      return showContext ? `Contract sent for ${title}` : "Contract sent for signing";
+    case "contract_signed": {
+      const who = typeof data.signerName === "string" ? data.signerName : item.clientName;
+      return showContext ? `${who} signed the contract for ${title}` : `Contract signed by ${who}`;
+    }
+    case "contract_voided":
+      return "Contract voided";
     default:
       return "Updated";
   }

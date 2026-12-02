@@ -5,6 +5,7 @@ import {
   date,
   foreignKey,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -246,6 +247,12 @@ export const ACTIVITY_KINDS = [
   "project_updated",
   "stage_changed",
   "note_added",
+  "proposal_sent",
+  "proposal_accepted",
+  "proposal_declined",
+  "contract_sent",
+  "contract_signed",
+  "contract_voided",
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
@@ -287,6 +294,194 @@ export const activityEvents = pgTable(
     }).onDelete("cascade"),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Proposals, contracts and e-signatures.
+// Money is integer minor units plus an ISO 4217 code. Signed contracts and
+// their signature events are legal records: never hard-deleted (enforced by
+// triggers in migration 0002).
+// ---------------------------------------------------------------------------
+
+export const packages = pgTable(
+  "packages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    priceAmount: integer("price_amount").notNull(),
+    currency: text("currency").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    unique("packages_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("packages_workspace_name_idx").on(t.workspaceId, t.name),
+    check("packages_price_check", sql`${t.priceAmount} >= 0`),
+  ],
+);
+
+export const PROPOSAL_STATUSES = ["draft", "sent", "accepted", "declined", "expired"] as const;
+export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
+export const proposalStatus = pgEnum("proposal_status", PROPOSAL_STATUSES);
+
+export const proposals = pgTable(
+  "proposals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull(),
+    title: text("title").notNull(),
+    message: text("message"),
+    currency: text("currency").notNull(),
+    status: proposalStatus("status").default("draft").notNull(),
+    /** Unguessable token for the client's public link. */
+    token: text("token").notNull().unique(),
+    /** Last day the client can accept, as a plain date in the workspace time zone. */
+    expiresOn: date("expires_on", { mode: "string" }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    unique("proposals_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("proposals_workspace_project_idx").on(t.workspaceId, t.projectId),
+    foreignKey({
+      name: "proposals_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("no action"),
+  ],
+);
+
+export const proposalLines = pgTable(
+  "proposal_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    proposalId: uuid("proposal_id").notNull(),
+    /** The package this line was copied from, if any. The line keeps its own copy. */
+    packageId: uuid("package_id").references(() => packages.id, { onDelete: "set null" }),
+    position: integer("position").notNull(),
+    description: text("description").notNull(),
+    details: text("details"),
+    quantity: integer("quantity").default(1).notNull(),
+    unitAmount: integer("unit_amount").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    index("proposal_lines_proposal_idx").on(t.workspaceId, t.proposalId, t.position),
+    check("proposal_lines_quantity_check", sql`${t.quantity} > 0`),
+    check("proposal_lines_amount_check", sql`${t.unitAmount} >= 0`),
+    foreignKey({
+      name: "proposal_lines_proposal_fk",
+      columns: [t.workspaceId, t.proposalId],
+      foreignColumns: [proposals.workspaceId, proposals.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const CONTRACT_STATUSES = ["draft", "sent", "signed", "void"] as const;
+export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
+export const contractStatus = pgEnum("contract_status", CONTRACT_STATUSES);
+
+export const contracts = pgTable(
+  "contracts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull(),
+    /** Optional proposal whose package and amounts fill the merge fields. */
+    proposalId: uuid("proposal_id"),
+    title: text("title").notNull(),
+    /** Editable body with merge fields like {{client.name}}. */
+    body: text("body").notNull(),
+    status: contractStatus("status").default("draft").notNull(),
+    token: text("token").notNull().unique(),
+    /** Frozen at send time: the exact title and text the client reads and signs. */
+    renderedTitle: text("rendered_title"),
+    renderedBody: text("rendered_body"),
+    /** SHA-256 (hex) of the frozen document, set at send time. */
+    documentHash: text("document_hash"),
+    signerName: text("signer_name"),
+    signerEmail: text("signer_email"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+    signedPdfKey: text("signed_pdf_key"),
+    /** SHA-256 (hex) of the signed PDF bytes as stored. */
+    signedPdfSha256: text("signed_pdf_sha256"),
+    ...timestamps,
+  },
+  (t) => [
+    unique("contracts_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("contracts_workspace_project_idx").on(t.workspaceId, t.projectId),
+    foreignKey({
+      name: "contracts_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("no action"),
+    foreignKey({
+      name: "contracts_proposal_fk",
+      columns: [t.workspaceId, t.proposalId],
+      foreignColumns: [proposals.workspaceId, proposals.id],
+    }).onDelete("no action"),
+  ],
+);
+
+export const SIGNATURE_METHODS = ["typed", "drawn"] as const;
+export type SignatureMethod = (typeof SIGNATURE_METHODS)[number];
+export const signatureMethod = pgEnum("signature_method", SIGNATURE_METHODS);
+
+/** Append-only audit trail of signatures. Updates and deletes are blocked by a trigger. */
+export const signatureEvents = pgTable(
+  "signature_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    contractId: uuid("contract_id").notNull(),
+    signerName: text("signer_name").notNull(),
+    signerEmail: text("signer_email"),
+    method: signatureMethod("method").notNull(),
+    /** Drawn signatures only: the PNG as base64. */
+    signatureImage: text("signature_image"),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    consent: boolean("consent").notNull(),
+    /** SHA-256 of the frozen document the signer saw. Equals contracts.document_hash. */
+    documentHash: text("document_hash").notNull(),
+    /** SHA-256 of the signed PDF generated from this event. */
+    pdfSha256: text("pdf_sha256").notNull(),
+    signedAt: timestamp("signed_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .default(sql`clock_timestamp()`)
+      .notNull(),
+  },
+  (t) => [
+    index("signature_events_contract_idx").on(t.workspaceId, t.contractId),
+    check("signature_events_consent_check", sql`${t.consent} = true`),
+    foreignKey({
+      name: "signature_events_contract_fk",
+      columns: [t.workspaceId, t.contractId],
+      foreignColumns: [contracts.workspaceId, contracts.id],
+    }).onDelete("no action"),
+  ],
+);
+
+export type Package = typeof packages.$inferSelect;
+export type Proposal = typeof proposals.$inferSelect;
+export type ProposalLine = typeof proposalLines.$inferSelect;
+export type Contract = typeof contracts.$inferSelect;
+export type SignatureEvent = typeof signatureEvents.$inferSelect;
 
 export const clientsRelations = relations(clients, ({ one, many }) => ({
   workspace: one(workspaces, { fields: [clients.workspaceId], references: [workspaces.id] }),

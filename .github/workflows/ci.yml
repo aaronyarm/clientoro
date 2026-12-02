@@ -32,6 +32,51 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
+  e2e:
+    # Proposal -> accept -> contract -> sign -> signed PDF hash check, at desktop and 390px widths.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: clientoro
+          POSTGRES_PASSWORD: e2e-only
+          POSTGRES_DB: clientoro
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U clientoro" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://clientoro:e2e-only@localhost:5432/clientoro
+      APP_URL: http://localhost:3311
+      BETTER_AUTH_URL: http://localhost:3311
+      ALLOW_SIGNUP: "true"
+      EMAIL_PROVIDER: log
+      STORAGE_DRIVER: local
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node scripts/migrate.mjs
+      - run: pnpm build
+      - name: Start app
+        run: |
+          export BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+          nohup pnpm start -p 3311 > app.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:3311/api/health && break; sleep 2; done
+      - run: pnpm e2e
+      - name: App log on failure
+        if: failure()
+        run: cat app.log
+
   compose-smoke:
     # Builds the image and checks that `docker compose up` serves the login page.
     runs-on: ubuntu-latest

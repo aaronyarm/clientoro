@@ -1,8 +1,10 @@
-import { Mail, PencilLine } from "lucide-react";
+import { FilePlus2, FileSignature, Mail, PencilLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { createContractAction, createProposalAction } from "../../document-actions";
+import { DocumentStatus } from "@/components/studio/document-status";
 import { ActivityTimeline } from "@/components/studio/activity-timeline";
 import { DateTile } from "@/components/studio/date-tile";
 import { LoadingText } from "@/components/studio/loading-text";
@@ -14,6 +16,9 @@ import { getDb } from "@/db/client";
 import { listActivity } from "@/lib/crm/activity";
 import { listNotes } from "@/lib/crm/notes";
 import { getProject } from "@/lib/crm/projects";
+import { listContractsForProject } from "@/lib/docs/contracts";
+import { listProposalsForProject } from "@/lib/docs/proposals";
+import { formatMoney } from "@/lib/money";
 import { STATUS_LABELS } from "@/lib/crm/stages";
 import { formatEventDate, initials } from "@/lib/format";
 import { requireStudioContext } from "@/lib/session";
@@ -39,10 +44,32 @@ async function ProjectDetail({
   const found = await getProject(db, workspace.id, projectId);
   if (!found) notFound();
   const { project, client } = found;
-  const [notes, activity] = await Promise.all([
+  const [notes, activity, proposals, contracts] = await Promise.all([
     listNotes(db, workspace.id, { projectId: project.id }),
     listActivity(db, workspace.id, { projectId: project.id }),
+    listProposalsForProject(db, workspace.id, project.id),
+    listContractsForProject(db, workspace.id, project.id),
   ]);
+  const documents = [
+    ...proposals.map((p) => ({
+      id: p.id,
+      href: `/app/proposals/${p.id}`,
+      kind: "Proposal",
+      title: p.title,
+      status: p.status,
+      meta: formatMoney(p.total, p.currency),
+      createdAt: p.createdAt,
+    })),
+    ...contracts.map((c) => ({
+      id: c.id,
+      href: `/app/contracts/${c.id}`,
+      kind: "Contract",
+      title: c.renderedTitle ?? c.title,
+      status: c.status,
+      meta: null,
+      createdAt: c.createdAt,
+    })),
+  ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   return (
     <>
@@ -69,6 +96,56 @@ async function ProjectDetail({
           <section aria-label="Stage">
             <StageStepper projectId={project.id} stage={project.stage} />
           </section>
+          <Section
+            title="Proposals and contracts"
+            action={
+              <div className="flex gap-1">
+                <form action={createProposalAction.bind(null, project.id)}>
+                  <Button type="submit" variant="ghost" size="sm">
+                    <FilePlus2 data-icon="inline-start" strokeWidth={1.6} />
+                    New proposal
+                  </Button>
+                </form>
+                <form action={createContractAction.bind(null, project.id)}>
+                  <Button type="submit" variant="ghost" size="sm">
+                    <FileSignature data-icon="inline-start" strokeWidth={1.6} />
+                    New contract
+                  </Button>
+                </form>
+              </div>
+            }
+          >
+            {documents.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Nothing sent yet. Start with a proposal; once it&apos;s accepted, send a contract to
+                sign.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border border-y border-border">
+                {documents.map((doc) => (
+                  <li key={doc.id}>
+                    <Link
+                      href={doc.href}
+                      className="group grid grid-cols-[5.5rem_1fr_auto] items-baseline gap-4 py-3 pr-2 transition-colors hover:bg-card"
+                    >
+                      <span className="text-xs text-muted-foreground">{doc.kind}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate group-hover:underline group-hover:underline-offset-4">
+                          {doc.title}
+                        </span>
+                        {doc.meta && (
+                          <span className="type-data text-xs text-muted-foreground">
+                            {doc.meta}
+                          </span>
+                        )}
+                      </span>
+                      <DocumentStatus status={doc.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
           <NotesSection
             notes={notes}
             target={{ clientId: client.id, projectId: project.id }}

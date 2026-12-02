@@ -4,7 +4,7 @@
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-> Status: early development. Sign-up, login and the CRM (inquiries, clients, a project pipeline, notes and an activity timeline) work today. The client features arrive milestone by milestone; see [PROGRESS.md](PROGRESS.md).
+> Status: early development. Sign-up, login, the CRM (inquiries, clients, a project pipeline, notes and an activity timeline), packages, proposals your clients accept online, and contracts they sign online with a signed PDF and audit trail work today. The client features arrive milestone by milestone; see [PROGRESS.md](PROGRESS.md).
 
 ## Quick start (self-host)
 

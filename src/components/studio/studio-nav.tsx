@@ -1,6 +1,6 @@
 "use client";
 
-import { Columns3, House, Menu, Users } from "lucide-react";
+import { Columns3, House, Menu, Package, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -12,6 +12,7 @@ const links = [
   { href: "/app", label: "Today", icon: House, exact: true },
   { href: "/app/projects", label: "Pipeline", icon: Columns3 },
   { href: "/app/clients", label: "Clients", icon: Users },
+  { href: "/app/packages", label: "Packages", icon: Package },
 ];
 
 const isActive = (pathname: string | null, href: string, exact?: boolean) =>
