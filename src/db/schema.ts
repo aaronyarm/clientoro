@@ -298,6 +298,7 @@ export const activityEvents = pgTable(
     index("activity_workspace_client_idx").on(t.workspaceId, t.clientId, t.createdAt),
     index("activity_workspace_project_idx").on(t.workspaceId, t.projectId, t.createdAt),
     index("activity_workspace_created_idx").on(t.workspaceId, t.createdAt),
+    index("activity_kind_created_idx").on(t.kind, t.createdAt),
     check(
       "activity_kind_check",
       sql.raw(`kind in (${ACTIVITY_KINDS.map((k) => `'${k}'`).join(", ")})`),
@@ -1030,6 +1031,114 @@ export const messages = pgTable(
   ],
 );
 
+// --- Workflows (M07) ----------------------------------------------------------
+
+export const WORKFLOW_TRIGGERS = [
+  "inquiry_received",
+  "proposal_accepted",
+  "contract_signed",
+  "invoice_sent",
+  "payment_received",
+  "booking_created",
+] as const;
+export type WorkflowTrigger = (typeof WORKFLOW_TRIGGERS)[number];
+export const workflowTrigger = pgEnum("workflow_trigger", WORKFLOW_TRIGGERS);
+
+/** One step of a linear workflow. Ids inside are checked against the workspace when saved and when run. */
+export type WorkflowStep =
+  | { type: "send_proposal"; packageId: string | null }
+  | { type: "send_contract" }
+  | { type: "send_invoice" }
+  | { type: "send_questionnaire"; formId: string | null }
+  | { type: "send_email"; subject: string; body: string }
+  | { type: "wait"; days: number }
+  | { type: "send_reminder" };
+
+export type WorkflowLogEntry = {
+  step: number;
+  at: string;
+  outcome: "done" | "skipped" | "failed" | "email_sent" | "email_failed" | "cancelled";
+  detail: string;
+};
+
+export const workflows = pgTable(
+  "workflows",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    trigger: workflowTrigger("trigger").notNull(),
+    steps: jsonb("steps").$type<WorkflowStep[]>().notNull(),
+    enabled: boolean("enabled").default(false).notNull(),
+    /** Only events after this start runs, so turning a workflow on never replays old events. */
+    enabledAt: timestamp("enabled_at", { withTimezone: true }),
+    /** Set on the built-in defaults, so each is created once per workspace. */
+    templateKey: text("template_key"),
+    ...timestamps,
+  },
+  (t) => [
+    unique("workflows_workspace_id_id_key").on(t.workspaceId, t.id),
+    uniqueIndex("workflows_template_idx").on(t.workspaceId, t.templateKey),
+    index("workflows_trigger_idx").on(t.trigger, t.enabled),
+  ],
+);
+
+export const WORKFLOW_RUN_STATUSES = ["running", "done", "failed", "cancelled"] as const;
+export type WorkflowRunStatus = (typeof WORKFLOW_RUN_STATUSES)[number];
+export const workflowRunStatus = pgEnum("workflow_run_status", WORKFLOW_RUN_STATUSES);
+
+/**
+ * One run of a workflow for one event. The steps are frozen when the run
+ * starts. The unique (workflow, event) key makes starting idempotent; the
+ * row lock and current_step make each step run once.
+ */
+export const workflowRuns = pgTable(
+  "workflow_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    workflowId: uuid("workflow_id").notNull(),
+    eventId: uuid("event_id").notNull(),
+    trigger: workflowTrigger("trigger").notNull(),
+    clientId: uuid("client_id").notNull(),
+    projectId: uuid("project_id"),
+    /** The invoice, proposal or booking the event was about, when there is one. */
+    subjectId: uuid("subject_id"),
+    steps: jsonb("steps").$type<WorkflowStep[]>().notNull(),
+    currentStep: integer("current_step").default(0).notNull(),
+    status: workflowRunStatus("status").default("running").notNull(),
+    nextRunAt: timestamp("next_run_at", { withTimezone: true }).defaultNow().notNull(),
+    attempts: integer("attempts").default(0).notNull(),
+    log: jsonb("log").$type<WorkflowLogEntry[]>().default([]).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("workflow_runs_event_idx").on(t.workflowId, t.eventId),
+    index("workflow_runs_due_idx").on(t.status, t.nextRunAt),
+    index("workflow_runs_project_idx").on(t.workspaceId, t.projectId, t.createdAt),
+    foreignKey({
+      name: "workflow_runs_workflow_fk",
+      columns: [t.workspaceId, t.workflowId],
+      foreignColumns: [workflows.workspaceId, workflows.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workflow_runs_client_fk",
+      columns: [t.workspaceId, t.clientId],
+      foreignColumns: [clients.workspaceId, clients.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workflow_runs_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("cascade"),
+  ],
+);
+
 export const clientsRelations = relations(clients, ({ one, many }) => ({
   workspace: one(workspaces, { fields: [clients.workspaceId], references: [workspaces.id] }),
   projects: many(projects),
@@ -1053,3 +1162,5 @@ export type CalendarConnection = typeof calendarConnections.$inferSelect;
 export type PortalLink = typeof portalLinks.$inferSelect;
 export type ProjectFile = typeof projectFiles.$inferSelect;
 export type Message = typeof messages.$inferSelect;
+export type Workflow = typeof workflows.$inferSelect;
+export type WorkflowRun = typeof workflowRuns.$inferSelect;

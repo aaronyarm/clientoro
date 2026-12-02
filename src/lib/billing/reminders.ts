@@ -37,7 +37,29 @@ export async function runInvoiceReminders(
   linkFor: (token: string) => string,
 ): Promise<ReminderRun> {
   const run: ReminderRun = { checked: 0, reminded: 0, lateFees: 0, failed: 0 };
-  const open = await db
+  const open = await openInvoices(db);
+  for (const row of open) {
+    run.checked++;
+    try {
+      const today = todayIn(row.timezone, now);
+      if (await applyLateFee(db, row.invoice, row.clientId, today, now)) run.lateFees++;
+      const outcome = await remindRow(db, mailer, row, now, linkFor);
+      if (outcome.sent) run.reminded++;
+    } catch (error) {
+      run.failed++;
+      console.error(
+        `[reminders] invoice ${row.invoice.id}:`,
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
+  return run;
+}
+
+function openInvoices(db: AnyDb, invoiceId?: string) {
+  const conditions = [inArray(invoices.status, ["sent", "partial", "overdue"])];
+  if (invoiceId) conditions.push(eq(invoices.id, invoiceId));
+  return db
     .select({
       invoice: invoices,
       timezone: workspaces.timezone,
@@ -56,73 +78,95 @@ export async function runInvoiceReminders(
       clients,
       and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)),
     )
-    .where(inArray(invoices.status, ["sent", "partial", "overdue"]));
+    .where(and(...conditions));
+}
 
-  for (const row of open) {
-    run.checked++;
-    const { invoice } = row;
-    const today = todayIn(row.timezone, now);
-    try {
-      if (await applyLateFee(db, row.invoice, row.clientId, today, now)) run.lateFees++;
-      await refreshInvoiceStatus(db, invoice.workspaceId, invoice.id, today);
+type OpenInvoice = Awaited<ReturnType<typeof openInvoices>>[number];
+export type ReminderOutcome = { sent: true } | { sent: false; reason: string };
 
-      const [next] = await db
-        .select()
-        .from(paymentScheduleItems)
-        .where(
-          and(
-            eq(paymentScheduleItems.workspaceId, invoice.workspaceId),
-            eq(paymentScheduleItems.invoiceId, invoice.id),
-            eq(paymentScheduleItems.status, "due"),
-          ),
-        )
-        .orderBy(asc(paymentScheduleItems.dueOn), asc(paymentScheduleItems.position))
-        .limit(1);
-      if (!next || !row.clientEmail) continue;
-      if (daysBetween(today, next.dueOn) > REMINDER_LEAD_DAYS) continue;
-
-      const quietSince = new Date(now.getTime() - REMINDER_INTERVAL_DAYS * 86_400_000);
-      const claimed = await db
-        .update(invoices)
-        .set({ lastReminderAt: now, reminderCount: sql`${invoices.reminderCount} + 1` })
-        .where(
-          and(
-            eq(invoices.id, invoice.id),
-            lt(invoices.reminderCount, MAX_REMINDERS),
-            lt(sql`coalesce(${invoices.lastReminderAt}, ${invoices.sentAt})`, quietSince),
-          ),
-        )
-        .returning({ id: invoices.id });
-      if (claimed.length === 0) continue;
-
-      const overdue = next.dueOn < today;
-      const email = await invoiceReminderEmail({
-        studioName: row.studioName,
-        clientName: row.clientName,
-        number: formatInvoiceNumber(invoice.number),
-        label: next.label,
-        amount: formatMoney(next.amount, invoice.currency),
-        date: formatEventDate(next.dueOn),
-        overdue,
-        url: linkFor(invoice.token),
-      });
-      await mailer.send({ to: row.clientEmail, ...email });
-      await recordActivity(db, invoice.workspaceId, {
-        clientId: row.clientId,
-        projectId: invoice.projectId,
-        kind: "invoice_reminder_sent",
-        data: { invoiceId: invoice.id, number: formatInvoiceNumber(invoice.number), overdue },
-      });
-      run.reminded++;
-    } catch (error) {
-      run.failed++;
-      console.error(
-        `[reminders] invoice ${invoice.id}:`,
-        error instanceof Error ? error.message : error,
-      );
-    }
+/**
+ * Reminds the client about one invoice, for the hourly job and for workflow
+ * steps alike. Both go through the same guarded claim (at most 5 reminders,
+ * at least 3 days apart, only when a payment is due within 3 days or late),
+ * so the two never send the same reminder twice.
+ */
+export async function remindInvoice(
+  db: AnyDb,
+  mailer: Mailer,
+  workspaceId: string,
+  invoiceId: string,
+  now: Date,
+  linkFor: (token: string) => string,
+): Promise<ReminderOutcome> {
+  const [row] = await openInvoices(db, invoiceId);
+  if (!row || row.invoice.workspaceId !== workspaceId) {
+    return { sent: false, reason: "the invoice is paid, void or gone" };
   }
-  return run;
+  return remindRow(db, mailer, row, now, linkFor);
+}
+
+async function remindRow(
+  db: AnyDb,
+  mailer: Mailer,
+  row: OpenInvoice,
+  now: Date,
+  linkFor: (token: string) => string,
+): Promise<ReminderOutcome> {
+  const { invoice } = row;
+  const today = todayIn(row.timezone, now);
+  await refreshInvoiceStatus(db, invoice.workspaceId, invoice.id, today);
+
+  const [next] = await db
+    .select()
+    .from(paymentScheduleItems)
+    .where(
+      and(
+        eq(paymentScheduleItems.workspaceId, invoice.workspaceId),
+        eq(paymentScheduleItems.invoiceId, invoice.id),
+        eq(paymentScheduleItems.status, "due"),
+      ),
+    )
+    .orderBy(asc(paymentScheduleItems.dueOn), asc(paymentScheduleItems.position))
+    .limit(1);
+  if (!next) return { sent: false, reason: "nothing is due" };
+  if (!row.clientEmail) return { sent: false, reason: "the client has no email" };
+  if (daysBetween(today, next.dueOn) > REMINDER_LEAD_DAYS) {
+    return { sent: false, reason: "the next payment isn't due for a while" };
+  }
+
+  const quietSince = new Date(now.getTime() - REMINDER_INTERVAL_DAYS * 86_400_000);
+  const claimed = await db
+    .update(invoices)
+    .set({ lastReminderAt: now, reminderCount: sql`${invoices.reminderCount} + 1` })
+    .where(
+      and(
+        eq(invoices.id, invoice.id),
+        lt(invoices.reminderCount, MAX_REMINDERS),
+        lt(sql`coalesce(${invoices.lastReminderAt}, ${invoices.sentAt})`, quietSince),
+      ),
+    )
+    .returning({ id: invoices.id });
+  if (claimed.length === 0) return { sent: false, reason: "a reminder went out recently" };
+
+  const overdue = next.dueOn < today;
+  const email = await invoiceReminderEmail({
+    studioName: row.studioName,
+    clientName: row.clientName,
+    number: formatInvoiceNumber(invoice.number),
+    label: next.label,
+    amount: formatMoney(next.amount, invoice.currency),
+    date: formatEventDate(next.dueOn),
+    overdue,
+    url: linkFor(invoice.token),
+  });
+  await mailer.send({ to: row.clientEmail, ...email });
+  await recordActivity(db, invoice.workspaceId, {
+    clientId: row.clientId,
+    projectId: invoice.projectId,
+    kind: "invoice_reminder_sent",
+    data: { invoiceId: invoice.id, number: formatInvoiceNumber(invoice.number), overdue },
+  });
+  return { sent: true };
 }
 
 /**

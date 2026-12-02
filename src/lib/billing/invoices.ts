@@ -292,7 +292,7 @@ export async function deleteDraftInvoice(db: AnyDb, workspaceId: string, invoice
 export async function sendInvoice(
   db: AnyDb,
   workspaceId: string,
-  actorId: string,
+  actorId: string | null,
   invoiceId: string,
 ): Promise<
   BillingResult<{

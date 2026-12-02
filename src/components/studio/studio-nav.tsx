@@ -9,6 +9,7 @@ import {
   Package,
   ReceiptText,
   Users,
+  Workflow,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -24,6 +25,7 @@ const links = [
   { href: "/app/scheduling", label: "Bookings", icon: CalendarDays },
   { href: "/app/invoices", label: "Invoices", icon: ReceiptText },
   { href: "/app/forms", label: "Forms", icon: ClipboardList },
+  { href: "/app/workflows", label: "Workflows", icon: Workflow },
   { href: "/app/packages", label: "Packages", icon: Package },
 ];
 

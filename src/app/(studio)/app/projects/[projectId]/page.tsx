@@ -9,6 +9,7 @@ import { sendQuestionnaireAction } from "../../forms-actions";
 import { removeFileAction, sendMessageAction, uploadFileAction } from "../../portal-actions";
 import { FileList } from "@/components/portal/file-list";
 import { MessageThread } from "@/components/portal/message-thread";
+import { RunList } from "@/components/workflows/run-list";
 import { DocumentStatus } from "@/components/studio/document-status";
 import { ActionForm, SubmitButton } from "@/components/studio/form";
 import { ActivityTimeline } from "@/components/studio/activity-timeline";
@@ -33,6 +34,7 @@ import { listForms } from "@/lib/forms/forms";
 import { listRequestsForProject } from "@/lib/forms/questionnaires";
 import { listProjectFiles } from "@/lib/portal/files";
 import { listMessages } from "@/lib/portal/messages";
+import { listRuns } from "@/lib/workflows/engine";
 import { requireStudioContext } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Project" };
@@ -56,7 +58,7 @@ async function ProjectDetail({
   const found = await getProject(db, workspace.id, projectId);
   if (!found) notFound();
   const { project, client } = found;
-  const [notes, activity, proposals, contracts, invoices, requests, forms, messages, files] =
+  const [notes, activity, proposals, contracts, invoices, requests, forms, messages, files, runs] =
     await Promise.all([
       listNotes(db, workspace.id, { projectId: project.id }),
       listActivity(db, workspace.id, { projectId: project.id }),
@@ -67,6 +69,7 @@ async function ProjectDetail({
       listForms(db, workspace.id),
       listMessages(db, workspace.id, project.id),
       listProjectFiles(db, workspace.id, project.id),
+      listRuns(db, workspace.id, { projectId: project.id, limit: 10 }),
     ]);
   const questionnaires = forms.filter((f) => f.kind === "questionnaire");
   const documents = [
@@ -292,6 +295,11 @@ async function ProjectDetail({
               </span>
             </Link>
           </Panel>
+          {runs.length > 0 && (
+            <Section title="Automations">
+              <RunList runs={runs} timeZone={workspace.timezone} showProject={false} emptyText="" />
+            </Section>
+          )}
           <Section title="Activity">
             <ActivityTimeline items={activity} timeZone={workspace.timezone} />
           </Section>

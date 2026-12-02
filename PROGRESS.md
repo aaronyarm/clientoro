@@ -210,3 +210,39 @@ Waiting for owner approval: the payments model is now "studio's own Stripe key" 
 - Seen in the E2E app log: the same PGlite server quirk as M05 (one Better Auth session read failed). Tests passed.
 - Never run: real email delivery, MinIO (S3 `delete` untested against a real bucket), `docker compose`, the CI e2e job. The expired-link page and its "Email me a new link" button have never been rendered in a browser; only the logic is unit-tested.
 - Not built: a storage cap per studio or project (a client link can add up to 200 MB per project per hour), unread counts or a studio inbox, client self-service reschedule, message attachments (files are separate), virus scanning of uploads.
+
+## M07 — Workflows
+
+- Date: 2026-12-02
+- Status: done
+- Migration `0008_workflows`: `workflows` (trigger, ordered steps as JSON, on/off, `enabled_at`, template key) and `workflow_runs` (frozen steps, current step, status, next run time, attempts, log; unique per workflow and event). Index on `activity_events (kind, created_at)`.
+- Engine (`src/lib/workflows/engine.ts`): triggers are read from activity events written in the same transaction as the change. A tick makes sure every studio has its defaults, starts runs for new events (only events after the workflow was turned on, at most 7 days old), and takes due steps. Each step runs in a transaction that locks the run row; emails go after commit and a failed email is logged, not undone. A throwing step is retried after 5 minutes, 3 tries at most. Runs stop when the workflow is turned off or the project archived; the studio can stop one by hand.
+- Triggers: inquiry received, proposal accepted, contract signed, payment received, booking created, plus invoice sent (not in the spec's list; needed for the "remind after 3 days" default).
+- Steps: send proposal (from a package), contract, invoice, questionnaire, email (with merge fields), wait N days, send reminder. Send steps skip when the document already exists.
+- Defaults per studio: inquiry, then send a proposal (off until a package is chosen); payment, then send a questionnaire (off until one is chosen); invoice sent, wait 3 days, remind (on).
+- Studio UI: Workflows in the rail (list with on/off and recent runs), a workflow editor (steps with add, edit, move, remove; name and trigger), and an Automations section with each run's log on the project page.
+- Worker: `workflow-tick` pg-boss schedule every minute; `node dist/worker.mjs --once` runs one tick without pg-boss.
+- Decisions for the owner:
+  - Defaults that send documents start off, so no client gets a document the studio hasn't picked.
+  - Invoice reminders "reuse the engine" only in part: the hourly M04 job still runs, and it and the workflow reminder step share `remindInvoice` with its guarded claim, so they never double-send. Removing the hourly job would leave studios that turn the default off with no reminders.
+  - `invoice_sent` is an extra trigger.
+  - Emails are at most once: a worker crash between the commit and the send leaves the step done with no email and no log line. Sending before commit would risk duplicates instead.
+- Bound action arguments (step position, move direction, on/off) are checked in the data layer; forged values change nothing.
+- Tests run: `pnpm lint`, `pnpm typecheck`, `pnpm test` (124 tests) and `pnpm build` pass. New tests cover:
+  - acceptance: a lead form reply with the default workflow on sends one proposal and one email; a second tick and a re-processed run add nothing;
+  - two workers on the same run take the step once;
+  - no replay of events from before the workflow was turned on or its trigger changed;
+  - waits, merge fields, turning a workflow off cancelling a waiting run, archived projects stopping runs;
+  - a foreign package id refused when saved and, if written into the JSON directly, failing the run;
+  - a failed email logged without undoing the step;
+  - defaults created by the worker, idempotently;
+  - the reminder step and the hourly job at the same moment send one reminder;
+  - an accepted proposal sending a contract and an invoice;
+  - two payments on one project sending the questionnaire once;
+  - a step that throws retried after 5 minutes, then stopped after 3 tries with nothing sent;
+  - forged step positions, directions and on/off values refused.
+- `pnpm e2e` passes at 1440px and 390px (4 specs, 10 tests), with a new `e2e/workflows.spec.ts`: the proposal default refuses to turn on without a package, gets one, turns on; a lead form reply; one worker tick; the proposal and the run log on the project page; a second tick changes nothing.
+- Screenshots reviewed: workflows list (both widths), editor (both widths; at 390px the step edit form is indented and narrower, left as is), project automations (both widths), runs list (desktop). Fixed a screenshot taken before the page loaded.
+- Seen in E2E: the worker's connection to the PGlite server is often reset (`read ECONNRESET`) while the app is connected; the spec retries. Raising pglite-server's connection limit to 100 made no difference. Real Postgres hasn't been run here.
+- Never run: the pg-boss `workflow-tick` schedule itself (only `--once`), real email, `docker compose`, the CI e2e job. The contract-signed and booking triggers, and the payment trigger from a real webhook, are covered by the shared event query but have no test of their own (the payment test inserts the activity rows directly). No test checks that a foreign questionnaire id is refused (only the package case).
+- Not built: branches or conditions, per-step send times (steps run within a minute of being due), editing a run in progress.
