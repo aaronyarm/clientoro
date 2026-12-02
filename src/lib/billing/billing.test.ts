@@ -612,9 +612,16 @@ describe("invoice reminders", () => {
 
     const mailer = memoryMailer();
     const link = (token: string) => `https://app.test/p/invoice/${token}`;
+    const mine = () => mailer.sent.filter((m) => m.text.includes(invoice.token));
+
+    // A read-only cloud studio: no reminder and no late fee while paused.
+    const paused = await runInvoiceReminders(db, mailer, now, link, new Set([s.workspace.id]));
+    expect(paused).toMatchObject({ reminded: 0, lateFees: 0, failed: 0 });
+    expect(mine()).toHaveLength(0);
+    expect((await getInvoice(db, s.workspace.id, invoice.id))!.total).toBe(100_000);
+
     const first = await runInvoiceReminders(db, mailer, now, link);
     expect(first.failed).toBe(0);
-    const mine = () => mailer.sent.filter((m) => m.text.includes(invoice.token));
     expect(mine()).toHaveLength(1);
     expect(mine()[0]!.subject).toMatch(/^Overdue: INV-/);
 
