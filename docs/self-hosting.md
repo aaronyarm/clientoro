@@ -4,7 +4,7 @@ Short answer: on a server with Docker and Compose, copy `.env.example` to `.env`
 
 Self-hosting is free and includes every feature. You are responsible for updates, backups and email delivery.
 
-> Status: `docker compose up` has not been run by the project yet (the development machine has no Docker). The `compose-smoke` CI job will check it once the repository is on GitHub. Report problems as issues.
+> Status: the `compose-smoke` CI job builds the image and runs `docker compose up` on every push, then checks the health endpoint, the login page and that files can be written. Backups, updates and real email have not been tested by the project yet. Report problems as issues.
 
 ## What do I need?
 

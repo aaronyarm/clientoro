@@ -113,5 +113,5 @@ docker/                entrypoint.sh (web | worker | migrate | seed)
 ## Notes
 
 - Owner approvals pending (see `PROGRESS.md`): name, domain, cloud prices, payments model, owning entity. Licence AGPL-3.0 + CLA approved 2026-12-02.
-- `docker compose up` has not been run locally (no Docker on this machine). The `compose-smoke` CI job checks it once the repo is on GitHub.
+- No Docker on this machine. The `compose-smoke` CI job builds the image and runs `docker compose up` on every push (first passed 2026-12-02, run 46891920531): health, login page, and a write to the storage volume from web and worker.
 - Next milestone: see `PROGRESS.md`.
