@@ -26,11 +26,11 @@ const steps = [
   },
   {
     name: "Set your secrets",
-    text: "Copy .env.example to .env and set BETTER_AUTH_SECRET, ENCRYPTION_KEY, POSTGRES_PASSWORD and MINIO_ROOT_PASSWORD.",
+    text: "Copy .env.example to .env and set BETTER_AUTH_SECRET, ENCRYPTION_KEY and POSTGRES_PASSWORD.",
   },
   {
     name: "Start it",
-    text: "Run docker compose up -d. Postgres, MinIO, Mailpit, the app and the worker start.",
+    text: "Run docker compose up -d. Postgres, Mailpit, the app and the worker start; files are kept on a Docker volume.",
   },
   {
     name: "Create your studio",
@@ -62,7 +62,7 @@ const faqs: Faq[] = [
   },
   {
     q: "What does Clientoro need to run?",
-    a: "Docker with Compose. The stack is Postgres 16, S3-compatible storage (MinIO is included), an email service and a background worker, all started by one command.",
+    a: "Docker with Compose. The stack is Postgres 16, file storage on a Docker volume (or any S3-compatible service), an email service and a background worker, all started by one command.",
   },
   {
     q: "How do I try it with sample data?",

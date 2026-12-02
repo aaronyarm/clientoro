@@ -17,7 +17,7 @@ export type S3Config = {
   secretAccessKey?: string;
 };
 
-/** S3, Cloudflare R2 or MinIO. Creates the bucket on first use if it is missing (MinIO). */
+/** S3, Cloudflare R2 or another S3-compatible service. Creates the bucket on first use if it is missing. */
 export function s3Storage(config: S3Config): Storage {
   const client = new S3Client({
     region: config.region,

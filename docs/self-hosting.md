@@ -1,6 +1,6 @@
 # How do I self-host Clientoro?
 
-Short answer: on a server with Docker and Compose, copy `.env.example` to `.env`, set the secrets, and run `docker compose up -d`. That starts Postgres 16, MinIO (file storage), Mailpit (a test inbox), the web app and the background worker. Open the app, sign up, and the first account owns the studio.
+Short answer: on a server with Docker and Compose, copy `.env.example` to `.env`, set the secrets, and run `docker compose up -d`. That starts Postgres 16, Mailpit (a test inbox), the web app and the background worker. Files are kept on a Docker volume. Open the app, sign up, and the first account owns the studio.
 
 Self-hosting is free and includes every feature. You are responsible for updates, backups and email delivery.
 
@@ -25,7 +25,7 @@ Edit `.env`:
 
 - `BETTER_AUTH_SECRET`: `openssl rand -base64 32`
 - `ENCRYPTION_KEY`: `openssl rand -hex 32` (needed for online payments and Google Calendar)
-- `POSTGRES_PASSWORD` and `MINIO_ROOT_PASSWORD`: long random values
+- `POSTGRES_PASSWORD`: a long random value
 - `APP_URL`: the public URL, for example `https://studio.example.com`
 
 Then:
@@ -63,10 +63,16 @@ Back up both the database and the files. These commands have not been tested by 
 
 ```sh
 docker compose exec -T postgres pg_dump -U clientoro clientoro > clientoro-$(date +%F).sql
-docker compose cp minio:/data ./minio-backup-$(date +%F)
+docker compose cp web:/app/data/storage ./storage-backup-$(date +%F)
 ```
 
 Keep `.env` safe too. Without the same `ENCRYPTION_KEY`, stored Stripe keys can't be read and studios must reconnect.
+
+## Where are files stored?
+
+Signed contract PDFs, files shared in the client portal and imported PDFs are kept on the `storage-data` volume, which the web and worker containers share. To use AWS S3, Cloudflare R2 or another S3-compatible service instead, set `STORAGE_DRIVER=s3` and the `S3_*` variables in `.env` ([environment.md](environment.md)). Clientoro creates the bucket if it doesn't exist. Files already on the volume are not moved for you.
+
+Earlier versions bundled MinIO. Its free Docker image was removed from Docker Hub, so the compose file no longer includes it.
 
 ## How do I update?
 

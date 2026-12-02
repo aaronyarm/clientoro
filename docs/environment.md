@@ -1,6 +1,6 @@
 # Which environment variables does Clientoro read?
 
-Short answer: on a self-hosted install you must set four values in `.env`: `BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`, `MINIO_ROOT_PASSWORD` and, for online payments, `ENCRYPTION_KEY`. `docker compose` fills in the rest. Every other variable is optional.
+Short answer: on a self-hosted install you must set four values in `.env`: `BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD` and, for online payments, `ENCRYPTION_KEY`. `docker compose` fills in the rest. Every other variable is optional.
 
 Copy `.env.example` to `.env` and replace each `change-me` value. Never commit `.env`. The list below comes from what the code reads; `.env.example` and `docker-compose.yml` match it.
 
@@ -31,14 +31,12 @@ Copy `.env.example` to `.env` and replace each `change-me` value. Never commit `
 
 ## Files
 
-| Variable                                                  | Required                      | What it does                                                                                                  |
-| --------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `STORAGE_DRIVER`                                          | Compose sets `s3`             | `s3` or `local`. Without it, `s3` is used when `S3_ENDPOINT` or `S3_ACCESS_KEY_ID` is set, otherwise `local`. |
-| `MINIO_ROOT_USER`                                         | No (`clientoro`)              | MinIO user; compose passes it as `S3_ACCESS_KEY_ID`.                                                          |
-| `MINIO_ROOT_PASSWORD`                                     | Yes                           | MinIO password, 8 characters or more; compose passes it as `S3_SECRET_ACCESS_KEY`.                            |
-| `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Compose sets them             | Set them yourself to use another S3-compatible service instead of the bundled MinIO.                          |
-| `S3_REGION`, `S3_BUCKET`                                  | No (`us-east-1`, `clientoro`) | Region and bucket.                                                                                            |
-| `STORAGE_DIR`                                             | No                            | Folder for `local` storage (default `data/storage`). Development only.                                        |
+| Variable                                                  | Required                      | What it does                                                                                                                  |
+| --------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `STORAGE_DRIVER`                                          | No (compose: `local`)         | `local` (files on disk) or `s3`. Without it, `s3` is used when `S3_ENDPOINT` or `S3_ACCESS_KEY_ID` is set, otherwise `local`. |
+| `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | With `s3`                     | Credentials for AWS S3, Cloudflare R2 or another S3-compatible service. `S3_ENDPOINT` is not needed for AWS.                  |
+| `S3_REGION`, `S3_BUCKET`                                  | No (`us-east-1`, `clientoro`) | Region and bucket.                                                                                                            |
+| `STORAGE_DIR`                                             | No                            | Folder for `local` storage. Compose sets `/app/data/storage` (the `storage-data` volume); `pnpm dev` uses `data/storage`.     |
 
 ## Email
 

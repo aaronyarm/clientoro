@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
@@ -39,7 +39,7 @@ export function memoryStorage(): Storage & { objects: Map<string, Uint8Array> } 
   };
 }
 
-/** Files on local disk. For `pnpm dev` without MinIO. */
+/** Files on local disk: the default for docker compose (a volume) and `pnpm dev`. */
 export function localStorage(root: string): Storage {
   const resolve = (key: string) => {
     assertSafeKey(key);
@@ -49,7 +49,10 @@ export function localStorage(root: string): Storage {
     async put(key, bytes) {
       const file = resolve(key);
       await mkdir(path.dirname(file), { recursive: true });
-      await writeFile(file, bytes);
+      // Write beside the target, then rename, so a crash never leaves half a file.
+      const temp = `${file}.${crypto.randomUUID()}.tmp`;
+      await writeFile(temp, bytes);
+      await rename(temp, file);
     },
     async get(key) {
       try {

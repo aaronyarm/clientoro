@@ -26,7 +26,7 @@ COPY --from=build --chown=app:app /app/dist ./dist
 COPY --from=build --chown=app:app /app/assets ./assets
 COPY --from=build --chown=app:app /app/src/db/migrations ./src/db/migrations
 COPY --chown=app:app docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh   && mkdir -p /app/data/storage && chown -R app:app /app/data
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \

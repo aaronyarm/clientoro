@@ -15,7 +15,7 @@ Passwords, sessions and sign-in accounts; the studio's encrypted Stripe key, web
 
 ## Limits
 
-The zip is built in memory. Files are stored uncompressed and added up to 200 MB in total (`MAX_EXPORT_FILE_BYTES` in `src/lib/export/workspace-export.ts`); the rest are listed in the manifest as skipped. For a full copy of a large self-hosted instance, back up the database and the MinIO volume instead ([self-hosting.md](self-hosting.md#how-do-i-back-it-up)).
+The zip is built in memory. Files are stored uncompressed and added up to 200 MB in total (`MAX_EXPORT_FILE_BYTES` in `src/lib/export/workspace-export.ts`); the rest are listed in the manifest as skipped. For a full copy of a large self-hosted instance, back up the database and the file storage instead ([self-hosting.md](self-hosting.md#how-do-i-back-it-up)).
 
 Each export writes a row to the studio's audit log (`audit_log`, kind `workspace_exported`), shown under Past exports. Only the owner can export.
 

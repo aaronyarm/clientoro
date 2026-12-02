@@ -12,12 +12,12 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 - UI: shadcn/ui components (Radix base, copied into `src/components/ui`, ours to edit), lucide icons
 - PostgreSQL 16 + Drizzle ORM (migrations in `src/db/migrations`)
 - Better Auth 1.7 (Drizzle adapter, plural table names, UUID ids)
-- Files: S3-compatible storage (MinIO in compose, local disk for dev); email: React Email + nodemailer (SMTP, SES, or log); PDFs: pdf-lib + fontkit
+- Files: local disk (a Docker volume in compose, `data/storage` in dev) or any S3-compatible service (`STORAGE_DRIVER=s3`); email: React Email + nodemailer (SMTP, SES, or log); PDFs: pdf-lib + fontkit
 - Payments: each studio's own Stripe account and key (`stripe` SDK), behind `PaymentGateway`; jobs: pg-boss
 - Scheduling: optional Google Calendar free/busy (env-flagged, fetch-based, no SDK)
 - Tests: Vitest with PGlite (in-memory Postgres, no Docker); Playwright from M03
 - pnpm 12, Node 22 (`.nvmrc`; local machine runs Node 24, which also works)
-- Deploy: `docker compose up` (web, worker, postgres, minio, mailpit); cloud uses the same image with `DEPLOYMENT=cloud`
+- Deploy: `docker compose up` (web, worker, postgres, mailpit; files on the `storage-data` volume); cloud uses the same image with `DEPLOYMENT=cloud`
 
 ## Commands
 
@@ -64,7 +64,7 @@ src/lib/workflows/     workflow steps and defaults (steps.ts), studio editing (w
 src/worker/            pg-boss worker, bundled by scripts/build-worker.mjs into dist/worker.mjs
 src/lib/esign/         hashing and public tokens, merge fields, contract text blocks
 src/lib/pdf/           signed contract PDF (pdf-lib + DejaVu Sans from assets/fonts)
-src/lib/storage/       Storage interface: memory (tests), local disk, S3/MinIO; server.ts picks one from env
+src/lib/storage/       Storage interface: memory (tests), local disk, S3-compatible; server.ts picks one from env (local by default)
 src/lib/email/         Mailer interface: memory (tests); server.ts picks smtp, ses or log from env
 src/emails/            React Email templates
 e2e/                   Playwright specs (see e2e/README.md); screenshots in test-results/screens

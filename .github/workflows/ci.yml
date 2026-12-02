@@ -93,12 +93,15 @@ jobs:
           cp .env.example .env
           sed -i "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=$(openssl rand -hex 32)|" .env
           sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 16)|" .env
-          sed -i "s|^MINIO_ROOT_PASSWORD=.*|MINIO_ROOT_PASSWORD=$(openssl rand -hex 16)|" .env
       - run: docker compose up -d --build --wait --wait-timeout 300
       - name: Health and login page
         run: |
           curl -fsS http://localhost:3000/api/health
           curl -fsS http://localhost:3000/login | grep -q "Welcome back"
+      - name: File storage volume is writable by the app user
+        run: |
+          docker compose exec -T web sh -c 'f=/app/data/storage/.write-check && echo ok > "$f" && rm "$f"'
+          docker compose exec -T worker sh -c 'f=/app/data/storage/.write-check && echo ok > "$f" && rm "$f"'
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color

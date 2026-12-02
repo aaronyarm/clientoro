@@ -356,3 +356,10 @@ Waiting for owner approval: the payments model is now "studio's own Stripe key" 
 - Legal review of `/privacy` and `/dpa`, and the owning entity to name in them.
 
 Next: none in the spec. After M11, work happens only when asked (see the list after M11 in CLAUDE_CODE_PROMPT.md).
+
+## After M11 — MinIO removed from the default stack
+
+- Date: 2026-12-02
+- Why: the first CI run on GitHub failed in `compose-smoke` with "pull access denied for minio/minio". MinIO's free images were removed from Docker Hub, and the last free release is reported to carry an authentication bypass (CVE-2026-40344), so pinning it is not an option. The owner chose local disk.
+- Change: `docker-compose.yml` and `docker-compose.coolify.yml` keep files on a `storage-data` volume shared by web and worker (`STORAGE_DRIVER=local`, `STORAGE_DIR=/app/data/storage`); `STORAGE_DRIVER=s3` with the `S3_*` variables still uses any S3-compatible service. No more `MINIO_ROOT_*` variables. The image creates `/app/data/storage` owned by the app user, and `compose-smoke` now checks both containers can write to it. Local writes are atomic (temporary file, then rename), with a test.
+- Deviation from `CLAUDE_CODE_PROMPT.md`, which lists MinIO in the compose stack; the spec file is left as written.

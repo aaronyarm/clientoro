@@ -44,7 +44,7 @@ You need Docker with Compose.
 ```sh
 cp .env.example .env
 # Set BETTER_AUTH_SECRET (openssl rand -base64 32), ENCRYPTION_KEY (openssl rand -hex 32),
-# POSTGRES_PASSWORD and MINIO_ROOT_PASSWORD
+# and POSTGRES_PASSWORD
 docker compose up
 ```
 
