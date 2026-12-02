@@ -3,11 +3,11 @@ import { NextResponse } from "next/server";
 import { googleAuthUrl } from "@/lib/scheduling/calendar";
 import { googleConfig } from "@/lib/scheduling/server";
 import { publicUrl } from "@/lib/public-url";
-import { requireStudioContext } from "@/lib/session";
+import { requireWritableStudio } from "@/lib/session";
 
 /** Starts connecting the studio's Google Calendar (free/busy only). */
 export async function GET() {
-  await requireStudioContext();
+  await requireWritableStudio();
   const config = googleConfig();
   if (!config) return NextResponse.redirect(publicUrl("/app/scheduling?calendar=unavailable"));
   const state = randomBytes(24).toString("base64url");

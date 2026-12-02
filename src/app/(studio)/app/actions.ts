@@ -19,13 +19,13 @@ import {
   projectInputSchema,
   projectUpdateSchema,
 } from "@/lib/crm/validation";
-import { requireStudioContext } from "@/lib/session";
+import { requireWritableStudio } from "@/lib/session";
 
 // Every action resolves the workspace from the session. Ids from the form are
 // only ever looked up inside that workspace.
 
 async function studio() {
-  const { user, workspace } = await requireStudioContext();
+  const { user, workspace } = await requireWritableStudio();
   return { db: getDb(), userId: user.id, workspaceId: workspace.id };
 }
 

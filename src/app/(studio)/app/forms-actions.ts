@@ -31,13 +31,16 @@ import {
 } from "@/lib/scheduling/bookings";
 import { revokeGoogleToken } from "@/lib/scheduling/calendar";
 import { parseEncryptionKey } from "@/lib/crypto";
-import { requireStudioContext } from "@/lib/session";
+import { requireStudioContext, requireWritableStudio } from "@/lib/session";
 
 // Every action resolves the workspace from the session. Ids from the page are
 // only ever looked up inside that workspace.
 
-async function studio() {
-  const { user, workspace } = await requireStudioContext();
+/** allowReadOnly: only for actions that take access away (disconnecting an account). */
+async function studio(allowReadOnly = false) {
+  const { user, workspace } = await (allowReadOnly
+    ? requireStudioContext()
+    : requireWritableStudio());
   return { db: getDb(), user, workspace, workspaceId: workspace.id };
 }
 
@@ -265,7 +268,7 @@ export async function cancelBookingAction(bookingId: string): Promise<FormState>
 }
 
 export async function disconnectCalendarAction(): Promise<FormState> {
-  const { db, workspaceId } = await studio();
+  const { db, workspaceId } = await studio(true);
   const token = await disconnectCalendar(
     db,
     parseEncryptionKey(process.env.ENCRYPTION_KEY),

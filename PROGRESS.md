@@ -364,3 +364,27 @@ Next: none in the spec. After M11, work happens only when asked (see the list af
 - Change: `docker-compose.yml` and `docker-compose.coolify.yml` keep files on a `storage-data` volume shared by web and worker (`STORAGE_DRIVER=local`, `STORAGE_DIR=/app/data/storage`); `STORAGE_DRIVER=s3` with the `S3_*` variables still uses any S3-compatible service. No more `MINIO_ROOT_*` variables. The image creates `/app/data/storage` owned by the app user, and `compose-smoke` now checks both containers can write to it. Local writes are atomic (temporary file, then rename), with a test.
 - Deviation from `CLAUDE_CODE_PROMPT.md`, which lists MinIO in the compose stack; the spec file is left as written.
 - CI on GitHub (run 46891920531): check, e2e and compose-smoke all passed. This is the first time `docker compose up` has run.
+
+## After M11 — Cloud billing with Polar (test mode)
+
+- Date: 2026-12-02
+- Status: built and tested against a local Polar stand-in. Branch `cloud-billing`, not merged. No Polar account exists yet, so nothing has run against Polar's sandbox.
+- Owner decisions (2026-12-02): Polar for cloud subscriptions (approves the pending item); a 7-day free trial with no card; when the trial ends or a subscription lapses, the studio becomes read-only and its clients are unaffected.
+- How it works (`docs/cloud-billing.md`):
+  - Billing is on only with `DEPLOYMENT=cloud` and every `POLAR_*` variable set. Without them the cloud stays the M11 preview. Self-host never runs any of it.
+  - Trial: `trial_ends_at` (migration 0011) is set on a studio's first visit once billing is on, so studios from the preview get a full trial. `CLOUD_TRIAL_DAYS` (default 7).
+  - Access (`src/lib/subscription/access.ts`) comes from the trial end and the subscription row, never from `workspaces.plan`. Statuses `active`, `trialing`, `past_due` keep a studio writable.
+  - Read-only: every studio server action that creates, changes or sends calls `requireWritableStudio()`, which sends a read-only studio to the Plan page. Revoking portal access and disconnecting Stripe or Google Calendar stay open. Client paths (portal, forms, bookings, contract signing, invoice payment, the studio's Stripe webhook) are untouched.
+  - Worker: workflows and invoice reminders pause for read-only studios. On resubscribe `automations_resume_at` is set, so events and waiting steps from the read-only period are skipped (logged), not sent late.
+  - Plan page: trial days left, subscribe (four buttons: Solo or Studio, monthly or yearly; owner only), "Manage subscription" (Polar portal) for subscribers, a page that refreshes until the webhook lands after checkout. A notice bar in the studio layout shows trial days left or read-only.
+  - Webhook `/api/subscription/webhook`: Standard Webhooks signature (both key forms Polar uses), 400 when bad; each delivery id applied once; older events ignored; a late event for an ended subscription can't replace a newer active one; unknown products and workspaces logged and acknowledged.
+  - Sign-up in the cloud states the trial terms once billing is on.
+- Export includes the `subscriptions` table. `/privacy` and `/dpa` drafts name Polar (seller of cloud subscriptions; gets the owner's email and card, never client data).
+- Tests: 172 unit tests (signature against a vector computed with openssl, provider requests, config, access rules, trial start, replay, stale, revoke, cancel at period end, ignored events, workflow pause and no backlog). E2E in cloud mode with `CLOUD_TRIAL_DAYS=0` and `e2e/fake-polar.mjs`: read-only studio blocked, checkout, subscribed, lead form created, cancelled in the portal, read-only, a visitor still sends the form, forged webhook 400 (desktop and mobile). Full self-host E2E: 52 passed, 8 skipped (cloud and demo specs). Screenshots reviewed: read-only Plan page (desktop), subscribed (mobile).
+- Not done: invoice-reminder pause has no dedicated unit test (one-line skip in `runInvoiceReminders`); no Polar sandbox run; no email to the owner before the trial ends.
+
+### Owner approvals still open
+
+- Cloud prices. Billing shows the figures in `facts.ts` ($12/$120 Solo, $29/$290 Studio), but Polar charges whatever its products are set to. Marketing pages still say the cloud is not open and prices are proposed.
+- Opening the cloud: a Polar account (sandbox first), the four products, and the webhook, per `docs/cloud-billing.md`.
+- Retention period and legal review, unchanged.

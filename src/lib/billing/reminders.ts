@@ -35,10 +35,13 @@ export async function runInvoiceReminders(
   mailer: Mailer,
   now: Date,
   linkFor: (token: string) => string,
+  /** Read-only cloud workspaces: no reminders and no late fees until they subscribe. */
+  paused: ReadonlySet<string> = new Set(),
 ): Promise<ReminderRun> {
   const run: ReminderRun = { checked: 0, reminded: 0, lateFees: 0, failed: 0 };
   const open = await openInvoices(db);
   for (const row of open) {
+    if (paused.has(row.invoice.workspaceId)) continue;
     run.checked++;
     try {
       const today = todayIn(row.timezone, now);

@@ -65,6 +65,7 @@ test("privacy and DPA drafts", async ({ page }) => {
 
 test.describe("cloud sign-up", () => {
   test.skip(!cloud, "Set E2E_DEPLOYMENT=cloud against a DEPLOYMENT=cloud server");
+  test.skip(Boolean(process.env.E2E_BILLING), "Shows the preview, which billing replaces");
 
   test("says it is a preview and starts on Solo", async ({ page }, info) => {
     await page.goto("/signup");

@@ -20,12 +20,25 @@ export default defineConfig({
     trace: "retain-on-failure",
     acceptDownloads: true,
   },
-  // The local Stripe stand-in. Start the app with STRIPE_API_BASE=http://127.0.0.1:12111.
-  webServer: {
-    command: "node e2e/fake-stripe.mjs",
-    url: "http://127.0.0.1:12111/_health",
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    // The local Stripe stand-in. Start the app with STRIPE_API_BASE=http://127.0.0.1:12111.
+    {
+      command: "node e2e/fake-stripe.mjs",
+      url: "http://127.0.0.1:12111/_health",
+      reuseExistingServer: !process.env.CI,
+    },
+    // The local Polar stand-in, only for the cloud billing run (E2E_BILLING=1, see e2e/README.md).
+    // It reads FAKE_POLAR_TOKEN, FAKE_POLAR_WEBHOOK_SECRET and FAKE_POLAR_WEBHOOK_URL.
+    ...(process.env.E2E_BILLING
+      ? [
+          {
+            command: "node e2e/fake-polar.mjs",
+            url: "http://127.0.0.1:12112/_health",
+            reuseExistingServer: !process.env.CI,
+          },
+        ]
+      : []),
+  ],
   projects: [
     {
       name: "desktop",

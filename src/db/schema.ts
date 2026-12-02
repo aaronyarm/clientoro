@@ -110,6 +110,16 @@ export const workspaces = pgTable(
     taxLabel: text("tax_label"),
     taxId: text("tax_id"),
     plan: workspacePlan("plan").default("self_host").notNull(),
+    /**
+     * Cloud only: end of the free trial. Null until billing is switched on for the
+     * instance; then it is set on the studio's next visit (see src/lib/subscription).
+     */
+    trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+    /**
+     * Cloud only: when the studio last became writable again after being read-only.
+     * Workflows ignore events from before this, so a resubscribe sends no backlog.
+     */
+    automationsResumeAt: timestamp("automations_resume_at", { withTimezone: true }),
     /** Next invoice number to hand out. Taken with a row lock when an invoice is sent. */
     nextInvoiceNumber: integer("next_invoice_number").default(1).notNull(),
     ...timestamps,
@@ -1326,3 +1336,35 @@ export type Import = typeof imports.$inferSelect;
 export type ImportDocument = typeof importDocuments.$inferSelect;
 export type ContractTemplate = typeof contractTemplates.$inferSelect;
 export type AuditEntry = typeof auditLog.$inferSelect;
+
+/**
+ * Cloud subscription to Clientoro itself (Polar), one per workspace. Written only
+ * from verified webhooks. Not the studio's own Stripe payments (see invoices).
+ */
+export const subscriptions = pgTable("subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id")
+    .notNull()
+    .unique()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  provider: text("provider").notNull(),
+  providerSubscriptionId: text("provider_subscription_id").notNull().unique(),
+  providerCustomerId: text("provider_customer_id").notNull(),
+  plan: workspacePlan("plan").notNull(),
+  /** "month" or "year". */
+  interval: text("interval").notNull(),
+  status: text("status").notNull(),
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false).notNull(),
+  /** The provider's own change time; an older event never overwrites a newer one. */
+  providerUpdatedAt: timestamp("provider_updated_at", { withTimezone: true }).notNull(),
+  ...timestamps,
+});
+
+/** Subscription webhook deliveries already applied (by delivery id), so retries apply once. */
+export const subscriptionEvents = pgTable("subscription_events", {
+  id: text("id").primaryKey(),
+  provider: text("provider").notNull(),
+  type: text("type").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
+});

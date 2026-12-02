@@ -7,7 +7,7 @@ import { getDb } from "@/db/client";
 import { WORKFLOW_TRIGGERS } from "@/db/schema";
 import type { FormState } from "@/lib/crm/form-state";
 import { fieldErrors } from "@/lib/crm/validation";
-import { requireStudioContext } from "@/lib/session";
+import { requireWritableStudio } from "@/lib/session";
 import { cancelRun } from "@/lib/workflows/engine";
 import { stepSchema } from "@/lib/workflows/steps";
 import {
@@ -22,7 +22,7 @@ import {
 } from "@/lib/workflows/workflows";
 
 async function studio() {
-  const { workspace } = await requireStudioContext();
+  const { workspace } = await requireWritableStudio();
   return { db: getDb(), workspaceId: workspace.id };
 }
 

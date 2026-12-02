@@ -53,6 +53,7 @@ src/lib/               auth-config.ts (createAuth factory), auth.ts (app instanc
 src/lib/crm/           clients, projects, notes, activity: workspace-scoped data functions; validation.ts (zod), stages.ts
 src/lib/docs/          packages, proposals, contracts (send, sign, read signed PDF), default contract text
 src/lib/billing/       invoices, payment schedule, Stripe connection (studio's own key), webhooks, reminders job, emails
+src/lib/subscription/  cloud subscriptions to Clientoro (Polar): config, signature check, access (trial, read-only), webhook; not studio payments
 src/lib/payments/      PaymentGateway interface (memory for tests) and the Stripe implementation
 src/lib/crypto.ts      field encryption (ENCRYPTION_KEY, AES-256-GCM) for stored secrets
 src/lib/forms/         form fields and conditions (fields.ts, shared by browser and server), lead forms, questionnaires
@@ -106,7 +107,7 @@ docker/                entrypoint.sh (web | worker | migrate | seed)
 - Templates: downloads use [bracketed] blanks and carry the lawyer-review disclaimer inside the file; the in-app body uses only `MERGE_FIELDS`. Never call a template lawyer-approved or binding.
 - Coolify: `docker-compose.coolify.yml` must keep the same app variables as `docker-compose.yml` (a test checks). Leave `docker-compose.yml` as the one-command self-host.
 - Export: every workspace table is in `EXPORT_TABLES` (a test compares it with the schema). A new column whose name looks secret must be in `omit` or `keep`. Never export live public tokens, hashes used for rate limits, or anything from `accounts`, `sessions`, `stripe_connections`, `calendar_connections` or `portal_links`.
-- Cloud stubs: `/app/billing` shows the plan and the proposed prices from `facts.ts`; nothing is charged and there is no billing provider code. Self-host shows the free plan and nothing is gated. Legal pages (`/privacy`, `/dpa`) are drafts: no entity name, no compliance claims.
+- Cloud billing (`src/lib/subscription/`, see `docs/cloud-billing.md`): Polar subscriptions, cloud only, on when every `POLAR_*` variable is set; otherwise the cloud stays a free preview. Self-host is never gated. Access comes from `getAccess` (trial end and subscription), never from `workspaces.plan`. A subscription is written only by `applyWebhookEvent`. Every studio action that creates, changes or sends uses `requireWritableStudio()`; only actions that take access away (revoke portal access, disconnect Stripe or Calendar) and plan actions use `requireStudioContext()`. Client-facing paths (`/p`, `/f`, `/b`, Stripe webhooks) are never gated. The worker pauses workflows and reminders for read-only studios, and `automations_resume_at` keeps a returning studio from sending a backlog. Legal pages (`/privacy`, `/dpa`) are drafts: no entity name, no compliance claims.
 - Demo seed: goes through data functions only (triggers protect signed contracts and payments), sends no email, refuses cloud mode and a missing or `change-me` `DEMO_PASSWORD`, and is idempotent by the `northlight-studio` slug. For throwaway instances only.
 - Files are LF (`.gitattributes`). Commits: one per milestone, `mNN: <short goal>`.
 

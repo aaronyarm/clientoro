@@ -53,7 +53,9 @@ export default function DpaPage() {
             Hosting, storage and email providers are not chosen yet and will be listed here before
             the cloud opens. Stripe is not a Clientoro subprocessor: studios connect their own
             Stripe account and contract with Stripe directly. An AI provider is used only if one is
-            set up and the studio chooses Rebuild with AI.
+            set up and the studio chooses Rebuild with AI. Cloud subscriptions are sold through
+            Polar, which acts as the seller: it receives the studio owner&apos;s email and payment
+            details at checkout, and never the studio&apos;s client data.
           </p>
         </Prose>
       </Section>

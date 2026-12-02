@@ -40,13 +40,13 @@ import { getMailer } from "@/lib/email/server";
 import { todayIn } from "@/lib/format";
 import { formatMoney, parseMoney } from "@/lib/money";
 import { publicUrl } from "@/lib/public-url";
-import { requireStudioContext } from "@/lib/session";
+import { requireWritableStudio } from "@/lib/session";
 
 // Every action resolves the workspace from the session. Ids from the page are
 // only ever looked up inside that workspace.
 
 async function studio() {
-  const { user, workspace } = await requireStudioContext();
+  const { user, workspace } = await requireWritableStudio();
   return { db: getDb(), userId: user.id, workspace, workspaceId: workspace.id };
 }
 
