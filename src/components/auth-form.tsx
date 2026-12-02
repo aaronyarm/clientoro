@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 
 type Mode = "login" | "signup";
-
-const inputClass =
-  "mt-1.5 block w-full rounded-lg border border-line bg-paper px-3.5 py-2.5 text-ink outline-none focus:border-ink/50 focus:ring-2 focus:ring-accent/20";
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
@@ -38,10 +38,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">
+        <h1 className="type-display text-[2.6rem]">
           {mode === "signup" ? "Create your studio" : "Welcome back"}
         </h1>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-2 text-muted-foreground">
           {mode === "signup"
             ? "Set up your account. It takes under a minute."
             : "Sign in to your studio."}
@@ -49,49 +49,60 @@ export function AuthForm({ mode }: { mode: Mode }) {
       </div>
 
       {mode === "signup" && (
-        <label className="block text-sm font-medium">
-          Your name
-          <input name="name" required autoComplete="name" className={inputClass} />
-        </label>
+        <div>
+          <Label htmlFor="name" className="mb-2">
+            Your name
+          </Label>
+          <Input id="name" name="name" required autoComplete="name" />
+        </div>
       )}
-      <label className="block text-sm font-medium">
-        Email
-        <input name="email" type="email" required autoComplete="email" className={inputClass} />
-      </label>
-      <label className="block text-sm font-medium">
-        Password
-        <input
+      <div>
+        <Label htmlFor="email" className="mb-2">
+          Email
+        </Label>
+        <Input id="email" name="email" type="email" required autoComplete="email" />
+      </div>
+      <div>
+        <Label htmlFor="password" className="mb-2">
+          Password
+        </Label>
+        <Input
+          id="password"
           name="password"
           type="password"
           required
           minLength={mode === "signup" ? 10 : undefined}
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
-          className={inputClass}
+          aria-describedby={mode === "signup" ? "password-hint" : undefined}
         />
         {mode === "signup" && (
-          <span className="mt-1 block text-xs font-normal text-muted">At least 10 characters.</span>
+          <p id="password-hint" className="mt-1.5 text-xs text-muted-foreground">
+            At least 10 characters.
+          </p>
         )}
-      </label>
+      </div>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
           {error}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-ink px-4 py-2.5 font-medium text-paper hover:bg-ink/85 disabled:opacity-60"
-      >
+      <Button type="submit" size="lg" disabled={pending} className="w-full">
         {pending ? "One moment…" : mode === "signup" ? "Create account" : "Sign in"}
-      </button>
+      </Button>
 
-      <p className="text-center text-sm text-muted">
+      <p className="text-center text-sm text-muted-foreground">
         {mode === "signup" ? (
           <>
             Already have an account?{" "}
-            <Link href="/login" className="font-medium text-ink underline-offset-4 hover:underline">
+            <Link
+              href="/login"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
               Sign in
             </Link>
           </>
@@ -100,7 +111,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             New here?{" "}
             <Link
               href="/signup"
-              className="font-medium text-ink underline-offset-4 hover:underline"
+              className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Create an account
             </Link>

@@ -9,6 +9,7 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 ## Stack
 
 - TypeScript (strict), Next.js 16 App Router with Cache Components and Partial Prefetching, React 19, Tailwind CSS 4
+- UI: shadcn/ui components (Radix base, copied into `src/components/ui`, ours to edit), lucide icons
 - PostgreSQL 16 + Drizzle ORM (migrations in `src/db/migrations`)
 - Better Auth 1.7 (Drizzle adapter, plural table names, UUID ids)
 - Later milestones: pg-boss, S3/MinIO, React Email + SMTP/SES, pdf-lib, Stripe Connect Standard, Google Calendar
@@ -54,6 +55,8 @@ docker/                entrypoint.sh (web | worker | migrate)
 - Nothing connects to the DB or reads secrets at import time; `next build` must work without a database.
 - Tenancy: every business table has `workspace_id`. Get the workspace from `requireStudioContext()` and scope every query by it. A new user never joins an existing workspace implicitly.
 - Child tables reference parents with a composite foreign key `(workspace_id, parent_id)` against a unique `(workspace_id, id)`, so cross-workspace links fail in the database. Server actions never take a workspace id from the client.
+- Design ("Studio colour"): tokens live in `src/app/globals.css`. Cool grey canvas `#f2f3f6`, white surfaces, slate ink `#1c2024`, one signature colour (ultramarine `#2e3bef`, the `primary` token). Stage colours only as small dots (`StageDot`, `STAGE_DOT`). Fonts: Figtree for UI, Bricolage Grotesque for headings via the `type-display` (condensed page titles) and `type-heading` utilities. Avoid the generic "AI look": no cream/serif/terracotta, no all-caps eyebrow labels, no `A · B` meta strings, no identical shadowed cards everywhere. Dark styles apply only under a `.dark` class (light only for now).
+- A `"use client"` module can only export components to server code. Put shared helpers and constants in plain modules (e.g. `src/lib/format.ts`).
 - Forms: use `ActionForm` + `Field` from `src/components/studio/form.tsx`. Actions return `FormState` (field errors) or redirect.
 - Sign-up policy: self-host closes sign-up after the first user unless `ALLOW_SIGNUP=true` (then each user gets a separate workspace). Cloud is always open.
 - Code under test takes a `db` argument (type `AnyDb`) so tests run on PGlite with the same migrations. No test-only branches in app code.

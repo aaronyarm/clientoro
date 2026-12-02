@@ -1,13 +1,15 @@
+import { ArrowRight, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { moveStageAction } from "../actions";
 import { LoadingText } from "@/components/studio/loading-text";
-import { PageHeader, primaryLinkClass } from "@/components/studio/page-header";
-import { STAGE_STYLES } from "@/components/studio/stage-badge";
+import { EmptyState, PageHeader } from "@/components/studio/page-header";
+import { StageDot } from "@/components/studio/stage-badge";
+import { Button } from "@/components/ui/button";
 import { getDb } from "@/db/client";
 import { listProjects, type ProjectListItem } from "@/lib/crm/projects";
-import { nextStage, PIPELINE_STAGES, STAGE_LABELS } from "@/lib/crm/stages";
+import { nextStage, PIPELINE_STAGES, STAGE_LABELS, STATUS_LABELS } from "@/lib/crm/stages";
 import { formatEventDate } from "@/lib/format";
 import { requireStudioContext } from "@/lib/session";
 
@@ -18,12 +20,7 @@ export default function PipelinePage({ searchParams }: PageProps<"/app/projects"
     <>
       <PageHeader
         title="Pipeline"
-        description="Every project by stage. Move a project along when it progresses."
-        actions={
-          <Link href="/app/inquiries/new" className={primaryLinkClass}>
-            New inquiry
-          </Link>
-        }
+        description="Every project, by stage. Move one along when it progresses."
       />
       <Suspense fallback={<LoadingText />}>
         <Pipeline searchParams={searchParams} />
@@ -44,27 +41,51 @@ async function Pipeline({
 
   if (projects.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
-        <p className="font-medium">Your pipeline is empty.</p>
-        <p className="mt-1 text-sm text-muted">Each inquiry you add starts here as a project.</p>
-        <Link href="/app/inquiries/new" className={`${primaryLinkClass} mt-5`}>
-          Add an inquiry
-        </Link>
-      </div>
+      <EmptyState
+        title="Your pipeline is empty"
+        body="Each inquiry you add starts here as a project."
+        action={
+          <Button asChild size="lg">
+            <Link href="/app/inquiries/new">
+              <Plus data-icon="inline-start" />
+              Add an inquiry
+            </Link>
+          </Button>
+        }
+      />
     );
   }
+
+  const tabs = (
+    <div className="mb-6 inline-flex rounded-xl border border-border bg-card p-1 text-sm">
+      {[
+        { href: "/app/projects", label: "Active", on: !showArchived },
+        {
+          href: "/app/projects?view=archived",
+          label: `Archived (${archived.length})`,
+          on: showArchived,
+        },
+      ].map((t) => (
+        <Link
+          key={t.href}
+          href={t.href}
+          aria-current={t.on ? "page" : undefined}
+          className={`rounded-lg px-3 py-1.5 font-medium ${t.on ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </div>
+  );
 
   if (showArchived) {
     return (
       <>
-        <Link href="/app/projects" className="text-sm text-muted hover:text-ink">
-          ← Back to pipeline
-        </Link>
-        <h2 className="mt-4 font-display text-lg font-semibold">Archived projects</h2>
+        {tabs}
         {archived.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">Nothing archived.</p>
+          <p className="text-sm text-muted-foreground">Nothing archived.</p>
         ) : (
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {archived.map((p) => (
               <ProjectCard key={p.id} project={p} />
             ))}
@@ -76,8 +97,9 @@ async function Pipeline({
 
   return (
     <>
-      <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-        <div className="grid min-w-[56rem] grid-cols-4 gap-4">
+      {tabs}
+      <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8">
+        <div className="grid min-w-[60rem] grid-cols-4 gap-3">
           {PIPELINE_STAGES.map((stage) => {
             const items = projects.filter((p) => p.stage === stage);
             return (
@@ -85,25 +107,22 @@ async function Pipeline({
                 key={stage}
                 id={stage}
                 aria-labelledby={`${stage}-heading`}
-                className="scroll-mt-6"
+                className="scroll-mt-20 rounded-2xl bg-muted/70 p-2"
               >
                 <h2
                   id={`${stage}-heading`}
-                  className="mb-3 flex items-center justify-between text-sm"
+                  className="flex items-center justify-between px-2 pt-1 pb-3 text-sm font-medium"
                 >
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-medium ring-1 ring-inset ${STAGE_STYLES[stage]}`}
-                  >
+                  <span className="flex items-center gap-2">
+                    <StageDot stage={stage} />
                     {STAGE_LABELS[stage]}
                   </span>
-                  <span className="text-muted tabular-nums">{items.length}</span>
+                  <span className="text-muted-foreground tabular-nums">{items.length}</span>
                 </h2>
                 {items.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-muted">
-                    No projects
-                  </p>
+                  <p className="px-2 pb-3 text-xs text-muted-foreground">Nothing here.</p>
                 ) : (
-                  <ul className="space-y-3">
+                  <ul className="space-y-2">
                     {items.map((p) => (
                       <ProjectCard key={p.id} project={p} />
                     ))}
@@ -114,11 +133,6 @@ async function Pipeline({
           })}
         </div>
       </div>
-      <p className="mt-6 text-sm text-muted">
-        <Link href="/app/projects?view=archived" className="hover:text-ink">
-          Archived projects ({archived.length})
-        </Link>
-      </p>
     </>
   );
 }
@@ -126,31 +140,38 @@ async function Pipeline({
 function ProjectCard({ project }: { project: ProjectListItem }) {
   const next = nextStage(project.stage);
   return (
-    <li className="rounded-xl border border-line bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.02)]">
-      <Link href={`/app/projects/${project.id}`} className="block font-medium hover:underline">
+    <li className="group relative rounded-xl border border-border bg-card p-3.5 shadow-[0_1px_0_rgb(16_24_40/0.04)] transition-colors hover:border-input">
+      <Link
+        href={`/app/projects/${project.id}`}
+        className="block font-medium leading-snug after:absolute after:inset-0 after:rounded-xl group-hover:text-primary"
+      >
         {project.title}
       </Link>
-      <p className="mt-0.5 truncate text-sm text-muted">{project.clientName}</p>
-      <div className="mt-3 flex items-center justify-between gap-2 text-xs">
-        <span className={project.eventDate ? "text-ink" : "text-muted"}>
+      <p className="mt-0.5 truncate text-sm text-muted-foreground">{project.clientName}</p>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <span className={`text-xs ${project.eventDate ? "font-medium" : "text-muted-foreground"}`}>
           {formatEventDate(project.eventDate, "short")}
         </span>
         {next && (
-          <form action={moveStageAction.bind(null, project.id)}>
-            <button
+          <form action={moveStageAction.bind(null, project.id)} className="relative z-10">
+            <Button
               type="submit"
               name="stage"
               value={next}
-              className="rounded-md px-2 py-1 font-medium text-accent hover:bg-accent/10"
+              variant="ghost"
+              size="xs"
+              className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              aria-label={`Move ${project.title} to ${STAGE_LABELS[next]}`}
             >
-              {STAGE_LABELS[next]} →
-            </button>
+              {STAGE_LABELS[next]}
+              <ArrowRight data-icon="inline-end" />
+            </Button>
           </form>
         )}
       </div>
       {project.status !== "active" && (
-        <p className="mt-2 text-xs text-muted">
-          {project.status === "on_hold" ? "On hold" : "Cancelled"}
+        <p className="mt-2 inline-block rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+          {STATUS_LABELS[project.status]}
         </p>
       )}
     </li>

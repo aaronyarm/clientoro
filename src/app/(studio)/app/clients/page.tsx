@@ -1,11 +1,14 @@
+import { Plus, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { inputClass } from "@/components/studio/styles";
 import { LoadingText } from "@/components/studio/loading-text";
-import { PageHeader, primaryLinkClass } from "@/components/studio/page-header";
+import { EmptyState, PageHeader, Panel } from "@/components/studio/page-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { getDb } from "@/db/client";
 import { listClients } from "@/lib/crm/clients";
+import { initials } from "@/lib/format";
 import { requireStudioContext } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Clients" };
@@ -16,9 +19,12 @@ export default function ClientsPage({ searchParams }: PageProps<"/app/clients">)
       <PageHeader
         title="Clients"
         actions={
-          <Link href="/app/clients/new" className={primaryLinkClass}>
-            New client
-          </Link>
+          <Button asChild size="lg" variant="outline">
+            <Link href="/app/clients/new">
+              <Plus data-icon="inline-start" />
+              New client
+            </Link>
+          </Button>
         }
       />
       <Suspense fallback={<LoadingText />}>
@@ -40,87 +46,104 @@ async function ClientList({
 
   return (
     <>
-      <form role="search" action="/app/clients" className="mb-6 flex max-w-xl gap-2">
+      <form role="search" action="/app/clients" className="mb-5 max-w-md">
         <label htmlFor="q" className="sr-only">
           Search clients
         </label>
-        <input
-          id="q"
-          name="q"
-          type="search"
-          defaultValue={query}
-          placeholder="Search by name or email"
-          className={`${inputClass} mt-0`}
-        />
-        <button
-          type="submit"
-          className="rounded-lg border border-line bg-white px-4 text-sm font-medium hover:bg-paper"
-        >
-          Search
-        </button>
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            id="q"
+            name="q"
+            type="search"
+            defaultValue={query}
+            placeholder="Search by name or email"
+            className="pl-9"
+          />
+        </div>
       </form>
 
       {clients.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
-          {query ? (
-            <>
-              <p className="font-medium">No clients match “{query}”.</p>
-              <p className="mt-1 text-sm text-muted">
-                Check the spelling or{" "}
-                <Link href="/app/clients" className="underline underline-offset-4">
-                  clear the search
+        query ? (
+          <EmptyState
+            title={`No clients match “${query}”`}
+            body="Check the spelling, or search by email instead."
+            action={
+              <Button asChild variant="outline">
+                <Link href="/app/clients">Clear search</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            title="No clients yet"
+            body="Clients appear here when you add an inquiry or a client."
+            action={
+              <Button asChild size="lg">
+                <Link href="/app/inquiries/new">
+                  <Plus data-icon="inline-start" />
+                  Add an inquiry
                 </Link>
-                .
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="font-medium">No clients yet.</p>
-              <p className="mt-1 text-sm text-muted">
-                Clients appear here when you add an inquiry or a client.
-              </p>
-              <Link href="/app/inquiries/new" className={`${primaryLinkClass} mt-5`}>
-                Add an inquiry
-              </Link>
-            </>
-          )}
-        </div>
+              </Button>
+            }
+          />
+        )
       ) : (
-        <div className="overflow-hidden rounded-xl border border-line bg-white">
+        <Panel className="overflow-hidden">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-line bg-paper/60 text-xs tracking-wide text-muted uppercase">
+            <caption className="sr-only">Clients</caption>
+            <thead className="border-b border-border text-xs text-muted-foreground">
               <tr>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className="px-5 py-3 font-medium">
                   Name
                 </th>
-                <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">
-                  Email
-                </th>
-                <th scope="col" className="hidden px-4 py-3 font-medium md:table-cell">
+                <th scope="col" className="hidden px-5 py-3 font-medium md:table-cell">
                   Phone
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className="px-5 py-3 text-right font-medium">
                   Projects
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-border">
               {clients.map((c) => (
-                <tr key={c.id} className="hover:bg-paper/60">
-                  <td className="px-4 py-3">
-                    <Link href={`/app/clients/${c.id}`} className="font-medium hover:underline">
-                      {c.name}
-                    </Link>
-                    {c.email && <span className="block text-muted sm:hidden">{c.email}</span>}
+                <tr key={c.id} className="group relative hover:bg-muted/50">
+                  <td className="px-5 py-3">
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden
+                        className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold"
+                      >
+                        {initials(c.name)}
+                      </span>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/app/clients/${c.id}`}
+                          className="block truncate font-medium after:absolute after:inset-0 group-hover:text-primary"
+                        >
+                          {c.name}
+                        </Link>
+                        <span className="block truncate text-muted-foreground">
+                          {c.email ?? "No email"}
+                        </span>
+                      </div>
+                    </div>
                   </td>
-                  <td className="hidden px-4 py-3 text-muted sm:table-cell">{c.email ?? "—"}</td>
-                  <td className="hidden px-4 py-3 text-muted md:table-cell">{c.phone ?? "—"}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{c.projectCount}</td>
+                  <td className="hidden px-5 py-3 text-muted-foreground md:table-cell">
+                    {c.phone ?? ""}
+                  </td>
+                  <td className="px-5 py-3 text-right tabular-nums">
+                    {c.projectCount > 0 ? (
+                      c.projectCount
+                    ) : (
+                      <span className="text-muted-foreground">0</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </Panel>
       )}
     </>
   );

@@ -1,18 +1,133 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Dark styles apply only under a .dark class (light only for now), never from the OS setting. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Clientoro "Studio colour" tokens.
+ * Cool grey canvas, white surfaces, slate ink, one signature colour (ultramarine).
+ * Stage colours appear only as small markers.
+ */
 
 @theme inline {
-  --font-sans: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display-family), ui-serif, Georgia, serif;
-  --color-paper: #faf8f5;
-  --color-ink: #1c1917;
-  --color-muted: #78716c;
-  --color-line: #e7e2db;
-  --color-accent: #b4532a;
-  --color-accent-ink: #ffffff;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-bricolage), var(--font-figtree), ui-sans-serif, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-stage-inquiry: #e39b2d;
+  --color-stage-proposal: #7b5cf0;
+  --color-stage-booked: #24996a;
+  --color-stage-delivered: #2b8bd6;
+  --color-stage-archived: #9a9ca5;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
+:root {
+  --background: #f2f3f6;
+  --foreground: #1c2024;
+  --card: #ffffff;
+  --card-foreground: #1c2024;
+  --popover: #ffffff;
+  --popover-foreground: #1c2024;
+  --primary: #2e3bef;
+  --primary-foreground: #ffffff;
+  --secondary: #e8e9ee;
+  --secondary-foreground: #1c2024;
+  --muted: #eceef2;
+  --muted-foreground: #60646c;
+  --accent: #eaecfe;
+  --accent-foreground: #1f29b8;
+  --destructive: #d93036;
+  --border: #dddee3;
+  --input: #d3d4db;
+  --ring: #2e3bef;
+  --radius: 0.625rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1c2024;
+  --sidebar-primary: #2e3bef;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f0f1f5;
+  --sidebar-accent-foreground: #1c2024;
+  --sidebar-border: #e4e5ea;
+  --sidebar-ring: #2e3bef;
+}
+
+/* Condensed, tight display type for page titles: the one loud element. */
+@utility type-display {
+  font-family: var(--font-heading);
+  font-weight: 640;
+  font-variation-settings:
+    "opsz" 96,
+    "wdth" 78;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+@utility type-heading {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-variation-settings:
+    "opsz" 24,
+    "wdth" 92;
+  letter-spacing: -0.015em;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "ss01", "cv11";
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 22%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

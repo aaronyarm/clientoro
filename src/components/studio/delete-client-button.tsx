@@ -1,31 +1,58 @@
 "use client";
 
-import { useActionState } from "react";
+import { Trash2 } from "lucide-react";
+import { useActionState, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import type { FormState } from "@/lib/crm/form-state";
 
-export function DeleteClientButton({ action }: { action: () => Promise<FormState> }) {
+export function DeleteClientButton({
+  name,
+  action,
+}: {
+  name: string;
+  action: () => Promise<FormState>;
+}) {
+  const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(action, null);
   return (
-    <form
-      action={formAction}
-      onSubmit={(event) => {
-        if (!window.confirm("Delete this client and their notes? This can't be undone.")) {
-          event.preventDefault();
-        }
-      }}
-    >
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
-      >
-        {pending ? "Deleting…" : "Delete client"}
-      </button>
-      {state?.error && (
-        <p role="alert" className="mt-2 max-w-xs text-sm text-red-700">
-          {state.error}
-        </p>
-      )}
-    </form>
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" className="text-muted-foreground hover:text-destructive">
+          <Trash2 data-icon="inline-start" />
+          Delete
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This deletes the client and their notes. It can&apos;t be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {state?.error && (
+          <p role="alert" className="text-sm text-destructive">
+            {state.error}
+          </p>
+        )}
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep client</AlertDialogCancel>
+          <form action={formAction}>
+            <Button type="submit" variant="destructive" disabled={pending}>
+              {pending ? "Deleting…" : "Delete client"}
+            </Button>
+          </form>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

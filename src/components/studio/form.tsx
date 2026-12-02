@@ -9,8 +9,11 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type { FormState } from "@/lib/crm/form-state";
-import { inputClass } from "./styles";
 
 type Action = (state: FormState, formData: FormData) => Promise<FormState>;
 
@@ -55,7 +58,10 @@ export function ActionForm({
         <ErrorsContext.Provider value={state?.fieldErrors ?? {}}>{children}</ErrorsContext.Provider>
       </PendingContext.Provider>
       {state?.error && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
           {state.error}
         </p>
       )}
@@ -79,15 +85,14 @@ export function Field({ name, label, hint, multiline, rows = 4, className, ...pr
     id: name,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy,
-    className: inputClass,
   };
   return (
     <div className={className}>
-      <label htmlFor={name} className="block text-sm font-medium">
+      <Label htmlFor={name} className="mb-2">
         {label}
-      </label>
+      </Label>
       {multiline ? (
-        <textarea
+        <Textarea
           {...common}
           rows={rows}
           defaultValue={props.defaultValue as string | undefined}
@@ -95,14 +100,14 @@ export function Field({ name, label, hint, multiline, rows = 4, className, ...pr
           required={props.required}
         />
       ) : (
-        <input {...common} {...props} />
+        <Input {...common} {...props} />
       )}
       {error ? (
-        <p id={`${name}-error`} className="mt-1 text-xs text-red-700">
+        <p id={`${name}-error`} className="mt-1.5 text-xs text-destructive">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${name}-hint`} className="mt-1 text-xs text-muted">
+        <p id={`${name}-hint`} className="mt-1.5 text-xs text-muted-foreground">
           {hint}
         </p>
       ) : null}
@@ -113,27 +118,20 @@ export function Field({ name, label, hint, multiline, rows = 4, className, ...pr
 export function SubmitButton({
   children,
   pendingLabel = "Saving…",
-  variant = "primary",
-  className = "",
+  variant = "default",
+  size = "lg",
+  className,
 }: {
   children: ReactNode;
   pendingLabel?: string;
-  variant?: "primary" | "secondary" | "danger";
+  variant?: ComponentProps<typeof Button>["variant"];
+  size?: ComponentProps<typeof Button>["size"];
   className?: string;
 }) {
   const pending = useContext(PendingContext);
-  const styles = {
-    primary: "bg-ink text-paper hover:bg-ink/85",
-    secondary: "border border-line bg-white text-ink hover:bg-paper",
-    danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
-  }[variant];
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={`rounded-lg px-4 py-2.5 text-sm font-medium disabled:opacity-60 ${styles} ${className}`}
-    >
+    <Button type="submit" disabled={pending} variant={variant} size={size} className={className}>
       {pending ? pendingLabel : children}
-    </button>
+    </Button>
   );
 }

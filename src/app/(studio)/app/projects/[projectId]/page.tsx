@@ -1,19 +1,21 @@
+import { Mail, PencilLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActivityTimeline } from "@/components/studio/activity-timeline";
+import { DateTile } from "@/components/studio/date-tile";
 import { LoadingText } from "@/components/studio/loading-text";
 import { NotesSection } from "@/components/studio/notes-section";
-import { PageHeader, secondaryLinkClass } from "@/components/studio/page-header";
-import { StageBadge } from "@/components/studio/stage-badge";
+import { PageHeader, Panel, Section } from "@/components/studio/page-header";
 import { StageStepper } from "@/components/studio/stage-stepper";
+import { Button } from "@/components/ui/button";
 import { getDb } from "@/db/client";
 import { listActivity } from "@/lib/crm/activity";
 import { listNotes } from "@/lib/crm/notes";
 import { getProject } from "@/lib/crm/projects";
 import { STATUS_LABELS } from "@/lib/crm/stages";
-import { formatEventDate } from "@/lib/format";
+import { formatEventDate, initials } from "@/lib/format";
 import { requireStudioContext } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Project" };
@@ -46,28 +48,25 @@ async function ProjectDetail({
     <>
       <PageHeader
         back={{ href: "/app/projects", label: "Pipeline" }}
-        eyebrow={
-          <>
-            Project for{" "}
-            <Link href={`/app/clients/${client.id}`} className="text-ink hover:underline">
-              {client.name}
-            </Link>
-          </>
+        context={
+          <Link href={`/app/clients/${client.id}`} className="hover:text-foreground">
+            {client.name}
+          </Link>
         }
         title={project.title}
         actions={
-          <Link href={`/app/projects/${project.id}/edit`} className={secondaryLinkClass}>
-            Edit details
-          </Link>
+          <Button asChild variant="outline" size="lg">
+            <Link href={`/app/projects/${project.id}/edit`}>
+              <PencilLine data-icon="inline-start" />
+              Edit details
+            </Link>
+          </Button>
         }
       />
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-10">
-          <section aria-labelledby="stage-heading">
-            <h2 id="stage-heading" className="sr-only">
-              Stage
-            </h2>
+      <div className="grid gap-12 lg:grid-cols-[1fr_20rem]">
+        <div className="min-w-0 space-y-12">
+          <section aria-label="Stage">
             <StageStepper projectId={project.id} stage={project.stage} />
           </section>
           <NotesSection
@@ -76,40 +75,39 @@ async function ProjectDetail({
             timeZone={workspace.timezone}
           />
         </div>
-        <aside className="space-y-10">
-          <section className="rounded-xl border border-line bg-white p-5">
-            <dl className="space-y-3 text-sm">
+        <aside className="space-y-12">
+          <Panel className="divide-y divide-border">
+            <div className="flex items-center gap-4 p-4">
+              <DateTile date={project.eventDate} />
               <div>
-                <dt className="text-xs text-muted">Stage</dt>
-                <dd className="mt-1">
-                  <StageBadge stage={project.stage} />
-                </dd>
+                <p className="text-sm font-medium">{formatEventDate(project.eventDate)}</p>
+                <p className="text-sm text-muted-foreground">{STATUS_LABELS[project.status]}</p>
               </div>
-              <div>
-                <dt className="text-xs text-muted">Event date</dt>
-                <dd>{formatEventDate(project.eventDate)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">Status</dt>
-                <dd>{STATUS_LABELS[project.status]}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">Client</dt>
-                <dd>
-                  <Link href={`/app/clients/${client.id}`} className="hover:underline">
-                    {client.name}
-                  </Link>
-                  {client.email && <span className="block text-muted">{client.email}</span>}
-                </dd>
-              </div>
-            </dl>
-          </section>
-          <section aria-labelledby="activity-heading">
-            <h2 id="activity-heading" className="mb-4 font-display text-lg font-semibold">
-              Activity
-            </h2>
+            </div>
+            <Link
+              href={`/app/clients/${client.id}`}
+              className="flex items-center gap-3 p-4 hover:bg-muted/50"
+            >
+              <span
+                aria-hidden
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold"
+              >
+                {initials(client.name)}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{client.name}</span>
+                {client.email && (
+                  <span className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+                    <Mail className="size-3.5" />
+                    {client.email}
+                  </span>
+                )}
+              </span>
+            </Link>
+          </Panel>
+          <Section title="Activity">
             <ActivityTimeline items={activity} timeZone={workspace.timezone} />
-          </section>
+          </Section>
         </aside>
       </div>
     </>

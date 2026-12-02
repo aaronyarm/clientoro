@@ -1,19 +1,28 @@
 import type { ProjectStage } from "@/db/schema";
 import { STAGE_LABELS } from "@/lib/crm/stages";
+import { cn } from "@/lib/utils";
 
-export const STAGE_STYLES: Record<ProjectStage, string> = {
-  inquiry: "bg-amber-50 text-amber-800 ring-amber-200",
-  proposal: "bg-violet-50 text-violet-800 ring-violet-200",
-  booked: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  delivered: "bg-sky-50 text-sky-800 ring-sky-200",
-  archived: "bg-stone-100 text-stone-600 ring-stone-200",
+export const STAGE_DOT: Record<ProjectStage, string> = {
+  inquiry: "bg-stage-inquiry",
+  proposal: "bg-stage-proposal",
+  booked: "bg-stage-booked",
+  delivered: "bg-stage-delivered",
+  archived: "bg-stage-archived",
 };
+
+export function StageDot({ stage, className }: { stage: ProjectStage; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("inline-block size-2 rounded-full", STAGE_DOT[stage], className)}
+    />
+  );
+}
 
 export function StageBadge({ stage }: { stage: ProjectStage }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STAGE_STYLES[stage]}`}
-    >
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-foreground">
+      <StageDot stage={stage} />
       {STAGE_LABELS[stage]}
     </span>
   );

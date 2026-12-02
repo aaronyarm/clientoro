@@ -1,18 +1,16 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function StudioNotFound() {
   return (
-    <div className="max-w-lg rounded-2xl border border-line bg-white p-8">
-      <h1 className="font-display text-2xl font-semibold">Not found</h1>
-      <p className="mt-2 text-muted">
-        This page doesn&apos;t exist in your studio. It may have been deleted, or the link is wrong.
+    <div className="max-w-lg pt-8">
+      <h1 className="type-display text-[3.25rem]">Not found</h1>
+      <p className="mt-3 text-muted-foreground">
+        This page isn&apos;t in your studio. It may have been deleted, or the link is wrong.
       </p>
-      <Link
-        href="/app"
-        className="mt-5 inline-block text-sm font-medium underline underline-offset-4"
-      >
-        Back to overview
-      </Link>
+      <Button asChild size="lg" variant="outline" className="mt-6">
+        <Link href="/app">Back to Today</Link>
+      </Button>
     </div>
   );
 }

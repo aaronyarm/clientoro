@@ -40,7 +40,7 @@ export function ClientFields({ client }: { client?: Client }) {
         rows={3}
         defaultValue={client?.notes ?? ""}
         className="sm:col-span-2"
-        hint="Anything that stays true about this client. Dated notes go in Notes."
+        hint="What stays true about this client. Dated notes go in Notes."
       />
     </div>
   );

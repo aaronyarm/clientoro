@@ -1,15 +1,18 @@
+import { Mail, MapPin, PencilLine, Phone, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createProjectAction, deleteClientAction } from "../../actions";
 import { ActivityTimeline } from "@/components/studio/activity-timeline";
+import { DateTile } from "@/components/studio/date-tile";
 import { DeleteClientButton } from "@/components/studio/delete-client-button";
 import { ActionForm, Field, SubmitButton } from "@/components/studio/form";
 import { LoadingText } from "@/components/studio/loading-text";
 import { NotesSection } from "@/components/studio/notes-section";
-import { PageHeader, secondaryLinkClass } from "@/components/studio/page-header";
+import { PageHeader, Panel, Section } from "@/components/studio/page-header";
 import { StageBadge } from "@/components/studio/stage-badge";
+import { Button } from "@/components/ui/button";
 import { getDb } from "@/db/client";
 import { listActivity } from "@/lib/crm/activity";
 import { getClient } from "@/lib/crm/clients";
@@ -45,48 +48,61 @@ async function ClientDetail({
   ]);
 
   const contact = [
-    client.email && { label: "Email", value: client.email, href: `mailto:${client.email}` },
-    client.phone && { label: "Phone", value: client.phone, href: `tel:${client.phone}` },
-    client.address && { label: "Address", value: client.address },
-  ].filter(Boolean) as { label: string; value: string; href?: string }[];
+    client.email && {
+      icon: Mail,
+      label: "Email",
+      value: client.email,
+      href: `mailto:${client.email}`,
+    },
+    client.phone && {
+      icon: Phone,
+      label: "Phone",
+      value: client.phone,
+      href: `tel:${client.phone}`,
+    },
+    client.address && { icon: MapPin, label: "Address", value: client.address },
+  ].filter(Boolean) as { icon: typeof Mail; label: string; value: string; href?: string }[];
 
   return (
     <>
       <PageHeader
         back={{ href: "/app/clients", label: "Clients" }}
-        eyebrow="Client"
         title={client.name}
         actions={
           <>
-            <Link href={`/app/clients/${client.id}/edit`} className={secondaryLinkClass}>
-              Edit
-            </Link>
             {projects.length === 0 && (
-              <DeleteClientButton action={deleteClientAction.bind(null, client.id)} />
+              <DeleteClientButton
+                name={client.name}
+                action={deleteClientAction.bind(null, client.id)}
+              />
             )}
+            <Button asChild variant="outline" size="lg">
+              <Link href={`/app/clients/${client.id}/edit`}>
+                <PencilLine data-icon="inline-start" />
+                Edit
+              </Link>
+            </Button>
           </>
         }
       />
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-10">
-          <section aria-labelledby="projects-heading">
-            <h2 id="projects-heading" className="font-display text-lg font-semibold">
-              Projects
-            </h2>
-            {projects.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">No projects yet. Start one below.</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-white">
+      <div className="grid gap-12 lg:grid-cols-[1fr_20rem]">
+        <div className="min-w-0 space-y-12">
+          <Section title="Projects">
+            {projects.length > 0 && (
+              <ul className="mb-3 space-y-2">
                 {projects.map((p) => (
                   <li key={p.id}>
                     <Link
                       href={`/app/projects/${p.id}`}
-                      className="flex items-center justify-between gap-4 p-4 hover:bg-paper"
+                      className="flex items-center gap-4 rounded-2xl border border-border bg-card p-3 pr-4 transition-colors hover:border-input"
                     >
-                      <span className="min-w-0">
+                      <DateTile date={p.eventDate} />
+                      <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{p.title}</span>
-                        <span className="text-sm text-muted">{formatEventDate(p.eventDate)}</span>
+                        <span className="text-sm text-muted-foreground">
+                          {formatEventDate(p.eventDate)}
+                        </span>
                       </span>
                       <StageBadge stage={p.stage} />
                     </Link>
@@ -94,20 +110,32 @@ async function ClientDetail({
                 ))}
               </ul>
             )}
-            <details className="group mt-4 rounded-xl border border-line bg-white">
-              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium">
-                <span className="text-accent">+</span> New project for {client.name}
+            <details
+              className="group rounded-2xl border border-dashed border-input open:border-solid open:border-border open:bg-card"
+              open={projects.length === 0}
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground group-open:text-foreground [&::-webkit-details-marker]:hidden">
+                <Plus className="size-4 text-primary" />
+                New project for {client.name}
               </summary>
               <ActionForm
                 action={createProjectAction.bind(null, client.id)}
-                className="grid gap-4 border-t border-line p-4 sm:grid-cols-[1fr_12rem_auto] sm:items-end"
+                className="grid gap-4 px-4 pb-4 sm:grid-cols-[1fr_11rem_auto] sm:items-end"
               >
-                <Field name="title" label="Project title" required autoComplete="off" />
+                <Field
+                  name="title"
+                  label="Project title"
+                  required
+                  autoComplete="off"
+                  placeholder="Family portraits"
+                />
                 <Field name="eventDate" label="Event date" type="date" />
-                <SubmitButton pendingLabel="Creating…">Create</SubmitButton>
+                <SubmitButton size="lg" pendingLabel="Creating…">
+                  Create project
+                </SubmitButton>
               </ActionForm>
             </details>
-          </section>
+          </Section>
 
           <NotesSection
             notes={notes}
@@ -117,55 +145,50 @@ async function ClientDetail({
           />
         </div>
 
-        <aside className="space-y-10">
-          <section
-            aria-labelledby="contact-heading"
-            className="rounded-xl border border-line bg-white p-5"
-          >
-            <h2 id="contact-heading" className="text-sm font-medium text-muted">
-              Contact
-            </h2>
-            {contact.length === 0 ? (
-              <p className="mt-2 text-sm text-muted">
-                No contact details.{" "}
-                <Link
-                  href={`/app/clients/${client.id}/edit`}
-                  className="underline underline-offset-4"
-                >
-                  Add some
-                </Link>
-                .
-              </p>
-            ) : (
-              <dl className="mt-3 space-y-3 text-sm">
-                {contact.map((item) => (
-                  <div key={item.label}>
-                    <dt className="text-xs text-muted">{item.label}</dt>
-                    <dd className="break-words whitespace-pre-line">
-                      {item.href ? (
-                        <a href={item.href} className="hover:underline">
-                          {item.value}
-                        </a>
-                      ) : (
-                        item.value
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            {client.notes && (
-              <p className="mt-4 border-t border-line pt-4 text-sm whitespace-pre-wrap text-muted">
-                {client.notes}
-              </p>
-            )}
-          </section>
-          <section aria-labelledby="activity-heading">
-            <h2 id="activity-heading" className="mb-4 font-display text-lg font-semibold">
-              Activity
-            </h2>
+        <aside className="space-y-12">
+          <Section title="Contact">
+            <Panel className="p-2">
+              {contact.length === 0 ? (
+                <p className="p-3 text-sm text-muted-foreground">
+                  No contact details.{" "}
+                  <Link
+                    href={`/app/clients/${client.id}/edit`}
+                    className="text-primary hover:underline"
+                  >
+                    Add some
+                  </Link>
+                </p>
+              ) : (
+                <dl>
+                  {contact.map(({ icon: Icon, label, value, href }) => (
+                    <div key={label} className="flex gap-3 rounded-xl p-3">
+                      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0">
+                        <dt className="sr-only">{label}</dt>
+                        <dd className="text-sm break-words whitespace-pre-line">
+                          {href ? (
+                            <a href={href} className="hover:text-primary">
+                              {value}
+                            </a>
+                          ) : (
+                            value
+                          )}
+                        </dd>
+                      </div>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {client.notes && (
+                <p className="m-1 mt-1 rounded-xl bg-muted/60 p-3 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                  {client.notes}
+                </p>
+              )}
+            </Panel>
+          </Section>
+          <Section title="Activity">
             <ActivityTimeline items={activity} timeZone={workspace.timezone} />
-          </section>
+          </Section>
         </aside>
       </div>
     </>

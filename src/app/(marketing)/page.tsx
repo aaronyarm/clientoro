@@ -1,50 +1,51 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { PipelinePreview } from "@/components/pipeline-preview";
+import { Button } from "@/components/ui/button";
 import { SITE } from "@/lib/site";
 
 export default function HomePage() {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6">
-      <header className="flex items-center justify-between py-6">
+    <div className="flex flex-1 flex-col overflow-x-clip">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
         <Logo />
-        <nav className="flex items-center gap-5 text-sm">
-          <Link href="/login" className="text-muted hover:text-ink">
-            Sign in
-          </Link>
-          <Link
-            href="/signup"
-            className="rounded-full bg-ink px-4 py-2 font-medium text-paper hover:bg-ink/85"
-          >
-            Get started
-          </Link>
+        <nav className="flex items-center gap-2 text-sm">
+          <Button asChild variant="ghost">
+            <Link href="/login">Sign in</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/signup">Create your studio</Link>
+          </Button>
         </nav>
       </header>
 
-      <main className="flex flex-1 flex-col justify-center py-20">
-        <p className="text-sm font-medium tracking-wide text-accent uppercase">
-          Open source · Self-host free
-        </p>
-        <h1 className="mt-4 max-w-3xl font-display text-5xl leading-tight font-semibold tracking-tight sm:text-6xl">
-          From first inquiry to paid deposit, in one place you own.
-        </h1>
-        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">{SITE.oneLiner}</p>
-        <div className="mt-10 flex flex-wrap gap-3">
-          <Link
-            href="/signup"
-            className="rounded-full bg-accent px-6 py-3 font-medium text-accent-ink hover:bg-accent/90"
-          >
-            Create your studio
-          </Link>
-          <a
-            href="https://github.com/clientoro/clientoro"
-            className="rounded-full border border-line px-6 py-3 font-medium hover:border-ink/40"
-          >
-            Self-host with Docker
-          </a>
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-16 px-6 py-16 lg:grid-cols-[1fr_auto] lg:py-24">
+        <div className="max-w-xl">
+          <h1 className="type-display text-[3.4rem] sm:text-[5rem]">
+            From first inquiry to paid deposit.
+          </h1>
+          <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{SITE.oneLiner}</p>
+          <div className="mt-9 flex flex-wrap gap-2">
+            <Button asChild size="lg">
+              <Link href="/signup">Create your studio</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <a href="https://github.com/clientoro/clientoro">Self-host with Docker</a>
+            </Button>
+          </div>
+          <p className="mt-6 text-sm text-muted-foreground">
+            Open source under AGPL-3.0. Every feature in the free self-hosted version.
+          </p>
+        </div>
+        <div className="relative hidden lg:block">
+          <div className="absolute -inset-10 -z-10 rounded-[3rem] bg-primary" />
+          <div className="rotate-[3deg]">
+            <PipelinePreview />
+          </div>
         </div>
       </main>
 
-      <footer className="border-t border-line py-6 text-sm text-muted">
+      <footer className="mx-auto w-full max-w-6xl border-t border-border px-6 py-6 text-sm text-muted-foreground">
         Clientoro is not affiliated with HoneyBook or Dubsado. Product names belong to their owners.
       </footer>
     </div>

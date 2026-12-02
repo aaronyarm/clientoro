@@ -5,7 +5,7 @@ import { updateClientAction } from "../../../actions";
 import { ClientFields } from "@/components/studio/client-fields";
 import { ActionForm, SubmitButton } from "@/components/studio/form";
 import { LoadingText } from "@/components/studio/loading-text";
-import { PageHeader } from "@/components/studio/page-header";
+import { PageHeader, Panel } from "@/components/studio/page-header";
 import { getDb } from "@/db/client";
 import { getClient } from "@/lib/crm/clients";
 import { requireStudioContext } from "@/lib/session";
@@ -37,15 +37,14 @@ async function EditClient({
         back={{ href: `/app/clients/${client.id}`, label: client.name }}
         title="Edit client"
       />
-      <ActionForm
-        action={updateClientAction.bind(null, client.id)}
-        className="rounded-2xl border border-line bg-white p-6"
-      >
-        <ClientFields client={client} />
-        <div className="mt-6 flex justify-end">
-          <SubmitButton>Save changes</SubmitButton>
-        </div>
-      </ActionForm>
+      <Panel className="p-6 sm:p-8">
+        <ActionForm action={updateClientAction.bind(null, client.id)}>
+          <ClientFields client={client} />
+          <div className="mt-8 flex justify-end">
+            <SubmitButton>Save changes</SubmitButton>
+          </div>
+        </ActionForm>
+      </Panel>
     </>
   );
 }

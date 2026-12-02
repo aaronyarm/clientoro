@@ -74,3 +74,13 @@ Known limits:
 Waiting for owner approval: unchanged from M01.
 
 Next: M03 — Proposals, contracts, e-sign, signed PDF.
+
+## Design pass — "Studio colour" (between M02 and M03)
+
+- Date: 2026-12-02
+- Why: the owner said the first UI looked AI-made. It matched the common generated look (cream background, serif headlines, terracotta accent).
+- Research: shadcn/ui (most-starred React UI kit), Radix / Base UI primitives, Twenty (open-source CRM, reference for the studio app), Cal.com (reference for client-facing pages later). The owner chose the "Studio colour" direction.
+- Shipped: shadcn/ui (Radix base) components restyled with our tokens; new logo mark and favicon; left sidebar app shell with a slide-out menu on small screens and a user menu with sign-out; condensed Bricolage Grotesque page titles; Today page with a pipeline strip and date tiles for upcoming events; pipeline board in tinted columns; segmented stage stepper; notes with avatars; activity timeline with icons; a confirm dialog for deleting a client (replaces the browser prompt); split-screen sign-in and sign-up; new public home with a pipeline preview.
+- Tests run: `pnpm lint`, `pnpm typecheck`, `pnpm test` (27) and `pnpm build` pass. Checked in Chrome against the production build: home, sign-up, Today, pipeline (moving a card works), project, clients list, client detail, and deleting a client through the new dialog.
+- Not checked: the small-screen layout at 390px. The browser window couldn't be resized, and the app's `X-Frame-Options: DENY` header blocks previewing it in a frame. The layout is responsive in code (sidebar becomes a menu button below 1024px).
+- Known gap: an unexpected server error shows Next.js's default dark error page. A branded error page is still to do.
