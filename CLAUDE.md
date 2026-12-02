@@ -1,0 +1,67 @@
+# Clientoro
+
+## Overview
+
+Open-source HoneyBook/Dubsado alternative for service businesses (photographers, wedding pros, coaches, designers): inquiry forms, proposals, contracts with e-sign, invoices with Stripe deposits, scheduling and a client portal. Free Docker self-host and a paid multi-tenant cloud from the same image.
+
+`CLAUDE_CODE_PROMPT.md` is the source of truth (product, stack, milestones). `PROGRESS.md` says which milestone is next. The GTM and business plan is in `docs/internal/gtm-plan.md` (gitignored, local only).
+
+## Stack
+
+- TypeScript (strict), Next.js 16 App Router with Cache Components and Partial Prefetching, React 19, Tailwind CSS 4
+- PostgreSQL 16 + Drizzle ORM (migrations in `src/db/migrations`)
+- Better Auth 1.7 (Drizzle adapter, plural table names, UUID ids)
+- Later milestones: pg-boss, S3/MinIO, React Email + SMTP/SES, pdf-lib, Stripe Connect Standard, Google Calendar
+- Tests: Vitest with PGlite (in-memory Postgres, no Docker); Playwright from M03
+- pnpm 12, Node 22 (`.nvmrc`; local machine runs Node 24, which also works)
+- Deploy: `docker compose up` (web, worker, postgres, minio, mailpit); cloud uses the same image with `DEPLOYMENT=cloud`
+
+## Commands
+
+- Install: `pnpm install`
+- Dev: `pnpm dev` (needs `DATABASE_URL` to a Postgres 16 and `BETTER_AUTH_SECRET` in `.env`)
+- Test: `pnpm test`
+- Lint: `pnpm lint` (ESLint + Prettier check); fix formatting with `pnpm format`
+- Typecheck: `pnpm typecheck` (runs `next typegen` first)
+- Build: `pnpm build`
+- New migration after a schema change: `pnpm db:generate`; apply: `pnpm db:migrate`
+- Seed: `pnpm db:seed` (placeholder until M09)
+- Self-host: `cp .env.example .env`, set secrets, `docker compose up`
+- Secret scan: `py -m pre_commit run --all-files` (bare `pre-commit` is not on PATH here)
+
+## Structure
+
+```
+src/app/(marketing)/   public pages (/)
+src/app/(auth)/        /login, /signup
+src/app/(studio)/app/  authenticated studio UI under /app
+src/app/(portal)/      client portal under /p (M06)
+src/app/api/           Better Auth handler, /api/health, webhooks later
+src/db/                schema.ts, client.ts (lazy pg pool), migrations/
+src/lib/               auth-config.ts (createAuth factory), auth.ts (app instance), session.ts (studio context), workspaces.ts
+src/proxy.ts           optimistic redirect to /login for /app without a session cookie
+src/test/              test helpers (PGlite database with migrations applied)
+scripts/               migrate.mjs (runtime migrator used in Docker), worker.mjs
+docker/                entrypoint.sh (web | worker | migrate)
+```
+
+## Conventions
+
+- Read `node_modules/next/dist/docs/` before using a Next.js API; this version differs from older training data.
+- Cache Components: anything that reads the request (session, headers) sits inside `<Suspense>`. Read `headers()` before touching env or the DB, so prerendering stops there.
+- Nothing connects to the DB or reads secrets at import time; `next build` must work without a database.
+- Tenancy: every business table has `workspace_id`. Get the workspace from `requireStudioContext()` and scope every query by it. A new user never joins an existing workspace implicitly.
+- Sign-up policy: self-host closes sign-up after the first user unless `ALLOW_SIGNUP=true` (then each user gets a separate workspace). Cloud is always open.
+- Code under test takes a `db` argument (type `AnyDb`) so tests run on PGlite with the same migrations. No test-only branches in app code.
+- Money: integer minor units plus ISO 4217 code. Dates in UTC; event dates are plain dates in the workspace time zone.
+- Schema changes only through Drizzle migrations. Never edit an applied migration.
+- Secrets only in `.env` (gitignored). `.env.example` uses `change-me` placeholders; the app refuses a `BETTER_AUTH_SECRET` that starts with `change-me`.
+- Cookies are Secure when `APP_URL` is https, so plain-http self-hosts still work.
+- Public text: no personal or employer names. Competitor names in plain text only, with the "not affiliated" line. Never claim HIPAA compliance.
+- Files are LF (`.gitattributes`). Commits: one per milestone, `mNN: <short goal>`.
+
+## Notes
+
+- Owner approvals pending (see `PROGRESS.md`): name, licence, domain, cloud prices, payments model, owning entity.
+- `docker compose up` has not been run locally (no Docker on this machine). The `compose-smoke` CI job checks it once the repo is on GitHub.
+- Next milestone: see `PROGRESS.md`.
