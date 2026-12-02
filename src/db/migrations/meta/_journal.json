@@ -43,6 +43,20 @@
       "when": 1796200306946,
       "tag": "0005_booking_rate_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796201039538,
+      "tag": "0006_client_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796202247839,
+      "tag": "0007_portal_link_kind",
+      "breakpoints": true
     }
   ]
 }

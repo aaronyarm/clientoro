@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
@@ -10,6 +10,8 @@ export interface Storage {
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   /** Returns null when the object does not exist. */
   get(key: string): Promise<Uint8Array | null>;
+  /** Removes the object. Missing objects are not an error. */
+  delete(key: string): Promise<void>;
 }
 
 const SAFE_KEY = /^[a-zA-Z0-9][a-zA-Z0-9/_.-]*$/;
@@ -29,6 +31,10 @@ export function memoryStorage(): Storage & { objects: Map<string, Uint8Array> } 
       assertSafeKey(key);
       const value = objects.get(key);
       return value ? new Uint8Array(value) : null;
+    },
+    async delete(key) {
+      assertSafeKey(key);
+      objects.delete(key);
     },
   };
 }
@@ -52,6 +58,9 @@ export function localStorage(root: string): Storage {
         if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
         throw error;
       }
+    },
+    async delete(key) {
+      await rm(resolve(key), { force: true });
     },
   };
 }

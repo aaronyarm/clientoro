@@ -178,3 +178,35 @@ Waiting for owner approval: the payments model is now "studio's own Stripe key" 
 - Seen in the E2E app log: two Better Auth session reads failed with `portal "" does not exist` on the PGlite server stand-in (one connection, concurrent queries). The tests passed. This has not been checked against real Postgres.
 - Never run: real Google OAuth or Calendar (no Google credentials here), real email, `docker compose`, the CI e2e job. No test checks the booking and inquiry emails' content beyond the invite.
 - Not built (out of scope): client self-service reschedule and cancel (M06 portal), round-robin, payments on booking, workflows (M07).
+
+## M06 — Client portal and messaging
+
+- Date: 2026-12-02
+- Status: done
+- Migrations `0006_client_portal` and `0007_portal_link_kind` (marks links made for message emails): `portal_links` (SHA-256 of the token only, expiry, revoked, last used), `project_files`, `messages`, and activity kinds for links, revoking, messages and files. `Storage` gained `delete` (memory, local disk, S3/MinIO).
+- Portal (`src/lib/portal`, pages under `/p/[token]`):
+  - Home lists the client's projects (archived ones hidden, and they don't open by URL either), how many things wait on them, and upcoming bookings (including bookings with no project).
+  - Project page: progress, documents the studio has sent (drafts and void contracts never shown; each links to its existing private page) with statuses in the client's words, upcoming bookings for that project, the message thread and files.
+  - Everything is scoped by the token's workspace and client. Project and file ids in the URL are filters inside that scope. `src/lib/portal/scoped.ts` checks the token again on every action and download, so expiry and revoking take effect at once.
+- Links:
+  - Studio: "Email a portal link" on the client page. Emailed when the client has an address and shown once for copying.
+  - Decision (owner to confirm): links are multi-use for 14 days, not single-use, because mail scanners open links first. The spec says "single-use or short-lived"; 14 days is at the long end.
+  - Expired links offer "Email me a new link", sent only to the email on file (no typed-address lookup, so no email enumeration across studios).
+  - "Turn off links" revokes every link the client has, expired ones included, so an old link can't ask for a new one. A studio reply only carries a fresh link while the newest link isn't revoked, so replying never turns access back on.
+  - Proposal, contract and invoice links sent separately keep working after a revoke (documented in `docs/portal.md`).
+- Messages: one thread per project. Studio messages email the client (reply-to the member); client messages email the owners (reply-to the client). Emails go after the message is saved and never undo it.
+- Files: up to 10 MB, extension allowlist (PDF, images, Office, text, CSV, ZIP); the stored type comes from the extension, never the browser. The storage key is built from the file id, never the name. Downloads are attachments (`filename*=UTF-8''` for non-ASCII names), `Cache-Control: private, no-store`, `nosniff`. Removing a file (after a confirm) hides the row and deletes the object.
+- Limits: new links 5 per client per hour. Links inside message emails are flagged and don't count toward it or show in the client page's link count, so a busy thread never blocks a new link; client messages and uploads 20 per project per hour each.
+- Config: `serverActions.bodySizeLimit` and `proxyClientMaxBodySize` are 11 MB. This raises the limit for every server action, including the public `/f` and `/b` forms.
+- Tests run: `pnpm lint`, `pnpm typecheck`, `pnpm test` (110 tests) and `pnpm build` pass. New tests cover:
+  - a token opening only its client's projects (not another client in the same studio, not another studio);
+  - hash-only storage, malformed tokens, expiry and fresh links, revoking (expired links included, no way back), `portalIsOn`;
+  - link limits: message-email links neither use up the budget nor count as links;
+  - message post, upload and download refused for revoked, expired, other-client and other-studio cases;
+  - file size, type and name checks (Hebrew name, path stripped, key without the name), bytes deleted on remove, upload limit, download headers;
+  - message length checks, client limit, studio never limited.
+- `pnpm e2e` passes at 1440px and 390px (3 specs, 8 tests), with a new `e2e/portal.spec.ts`: sent proposal shown and draft contract hidden; a 9.5 MB upload with a Hebrew name through the studio (proxy and action limits) and downloaded intact by the client; messages and files both ways; an HTML upload refused; the studio removes a file; another client's project and file refused; a revoked link refused on pages and downloads.
+- Screenshots reviewed: client page portal panel, portal home (both widths), client page panel (both widths), portal project (both widths), studio project thread (390px), revoked link (390px). Fixed the upload button's alignment.
+- Seen in the E2E app log: the same PGlite server quirk as M05 (one Better Auth session read failed). Tests passed.
+- Never run: real email delivery, MinIO (S3 `delete` untested against a real bucket), `docker compose`, the CI e2e job. The expired-link page and its "Email me a new link" button have never been rendered in a browser; only the logic is unit-tested.
+- Not built: a storage cap per studio or project (a client link can add up to 200 MB per project per hour), unread counts or a studio inbox, client self-service reschedule, message attachments (files are separate), virus scanning of uploads.

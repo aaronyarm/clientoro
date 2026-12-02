@@ -6,6 +6,9 @@ import { Suspense } from "react";
 import { createInvoiceAction } from "../../billing-actions";
 import { createContractAction, createProposalAction } from "../../document-actions";
 import { sendQuestionnaireAction } from "../../forms-actions";
+import { removeFileAction, sendMessageAction, uploadFileAction } from "../../portal-actions";
+import { FileList } from "@/components/portal/file-list";
+import { MessageThread } from "@/components/portal/message-thread";
 import { DocumentStatus } from "@/components/studio/document-status";
 import { ActionForm, SubmitButton } from "@/components/studio/form";
 import { ActivityTimeline } from "@/components/studio/activity-timeline";
@@ -28,6 +31,8 @@ import { STATUS_LABELS } from "@/lib/crm/stages";
 import { formatEventDate, initials } from "@/lib/format";
 import { listForms } from "@/lib/forms/forms";
 import { listRequestsForProject } from "@/lib/forms/questionnaires";
+import { listProjectFiles } from "@/lib/portal/files";
+import { listMessages } from "@/lib/portal/messages";
 import { requireStudioContext } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Project" };
@@ -51,15 +56,18 @@ async function ProjectDetail({
   const found = await getProject(db, workspace.id, projectId);
   if (!found) notFound();
   const { project, client } = found;
-  const [notes, activity, proposals, contracts, invoices, requests, forms] = await Promise.all([
-    listNotes(db, workspace.id, { projectId: project.id }),
-    listActivity(db, workspace.id, { projectId: project.id }),
-    listProposalsForProject(db, workspace.id, project.id),
-    listContractsForProject(db, workspace.id, project.id),
-    listInvoicesForProject(db, workspace.id, project.id),
-    listRequestsForProject(db, workspace.id, project.id),
-    listForms(db, workspace.id),
-  ]);
+  const [notes, activity, proposals, contracts, invoices, requests, forms, messages, files] =
+    await Promise.all([
+      listNotes(db, workspace.id, { projectId: project.id }),
+      listActivity(db, workspace.id, { projectId: project.id }),
+      listProposalsForProject(db, workspace.id, project.id),
+      listContractsForProject(db, workspace.id, project.id),
+      listInvoicesForProject(db, workspace.id, project.id),
+      listRequestsForProject(db, workspace.id, project.id),
+      listForms(db, workspace.id),
+      listMessages(db, workspace.id, project.id),
+      listProjectFiles(db, workspace.id, project.id),
+    ]);
   const questionnaires = forms.filter((f) => f.kind === "questionnaire");
   const documents = [
     ...proposals.map((p) => ({
@@ -222,6 +230,31 @@ async function ProjectDetail({
                 </SubmitButton>
               </ActionForm>
             )}
+          </Section>
+          <Section title="Messages">
+            <MessageThread
+              messages={messages}
+              viewer="studio"
+              studioName={workspace.name}
+              clientName={client.name}
+              timeZone={workspace.timezone}
+              action={sendMessageAction.bind(null, project.id)}
+              placeholder={`Write to ${client.name}`}
+              emptyText={`No messages yet. ${client.name} sees this thread in their portal${client.email ? " and gets each message by email" : ""}.`}
+            />
+          </Section>
+          <Section title="Files">
+            <FileList
+              files={files}
+              hrefFor={(id) => `/app/files/${id}`}
+              viewer="studio"
+              studioName={workspace.name}
+              clientName={client.name}
+              timeZone={workspace.timezone}
+              uploadAction={uploadFileAction.bind(null, project.id)}
+              removeActionFor={(id) => removeFileAction.bind(null, id)}
+              emptyText="No files yet. Share shot lists, timelines or mood boards; the client sees them in their portal."
+            />
           </Section>
           <NotesSection
             notes={notes}

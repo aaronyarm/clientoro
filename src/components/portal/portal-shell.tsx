@@ -23,11 +23,20 @@ export function PortalShell({ studioName, children }: { studioName: string; chil
   );
 }
 
-export function PortalNotice({ title, children }: { title: string; children: ReactNode }) {
+export function PortalNotice({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-20">
       <h1 className="type-display text-4xl">{title}</h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">{children}</p>
+      {action}
     </div>
   );
 }

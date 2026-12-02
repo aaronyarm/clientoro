@@ -1,0 +1,1 @@
+ALTER TABLE "portal_links" ADD COLUMN "for_notification" boolean DEFAULT false NOT NULL;

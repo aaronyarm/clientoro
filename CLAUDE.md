@@ -39,7 +39,7 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 src/app/(marketing)/   public pages (/)
 src/app/(auth)/        /login, /signup
 src/app/(studio)/app/  authenticated studio UI under /app; actions.ts holds its server actions
-src/app/(portal)/p/    client-facing pages by private token: /p/proposal/[token], /p/contract/[token] (+ /pdf), /p/invoice/[token], /p/questionnaire/[token]; portal home arrives in M06
+src/app/(portal)/p/    client-facing pages by private token: /p/proposal/[token], /p/contract/[token] (+ /pdf), /p/invoice/[token], /p/questionnaire/[token]; portal home /p/[token] and /p/[token]/projects/[projectId] (+ /files/[fileId]); portal-actions.ts
 src/app/(portal)/f/    hosted and embeddable lead forms (/f/[token], ?embed=1); /b/[token] booking pages; public-actions.ts
 src/app/api/           Better Auth handler, /api/health, webhooks later
 src/db/                schema.ts, client.ts (lazy pg pool), migrations/
@@ -51,6 +51,7 @@ src/lib/billing/       invoices, payment schedule, Stripe connection (studio's o
 src/lib/payments/      PaymentGateway interface (memory for tests) and the Stripe implementation
 src/lib/crypto.ts      field encryption (ENCRYPTION_KEY, AES-256-GCM) for stored secrets
 src/lib/forms/         form fields and conditions (fields.ts, shared by browser and server), lead forms, questionnaires
+src/lib/portal/        portal links (hashed tokens, expiry, revoke), token-scoped data, project files, messages
 src/lib/scheduling/    slot maths (slots.ts, time zones via @date-fns/tz), booking links and bookings, Google Calendar free/busy
 src/worker/            pg-boss worker, bundled by scripts/build-worker.mjs into dist/worker.mjs
 src/lib/esign/         hashing and public tokens, merge fields, contract text blocks
@@ -80,7 +81,8 @@ docker/                entrypoint.sh (web | worker | migrate)
 - Payments: studios connect their own Stripe account by pasting their own key (stored encrypted). There is no Clientoro Stripe account or Connect platform (Stripe isn't available to the operator in Israel; owner decision 2026-12-02). Only the signed webhook marks a payment paid. Payments and sent invoices are protected by triggers (migration 0003). Data functions take a `GatewayFactory` like `db`; only actions and routes call `billingConfig()`.
 - Forms: `visibleFields` decides which questions show, in the browser and on the server; hidden answers are never stored. Lead forms always keep their name and email questions. Only `/f/*` may be framed (next.config.ts).
 - Bookings: never trust a posted start time; `bookSlot` recomputes slots under a lock on the workspace row. Overlaps count across all of a workspace's links, buffers included. Calendar access is injected (`CalendarAccess`) like the payment gateway.
-- Public pages identify everything from the token. Never accept a workspace, contract or client id from the browser on `/p` routes.
+- Public pages identify everything from the token. Never accept a workspace, contract or client id from the browser on `/p` routes. The portal's project and file ids in the URL are only filters inside the token's workspace and client: go through `src/lib/portal/scoped.ts` (or `resolvePortalToken` + `getPortalProject`) in every page, action and route, so a revoked or expired link fails everywhere.
+- Portal links: only the SHA-256 of the token is stored; multi-use for 14 days; revoking marks every link the client has, expired ones too. Files: the storage key is built from the file id, the content type from the extension allowlist; downloads are attachments with `no-store`.
 - E-signature copy: "simple electronic signature". Never claim qualified/advanced signatures or "legally binding everywhere" (see `docs/e-signatures.md`).
 - Forms: use `ActionForm` + `Field` from `src/components/studio/form.tsx`. Actions return `FormState` (field errors) or redirect.
 - Sign-up policy: self-host closes sign-up after the first user unless `ALLOW_SIGNUP=true` (then each user gets a separate workspace). Cloud is always open.

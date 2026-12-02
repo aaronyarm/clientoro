@@ -268,6 +268,11 @@ export const ACTIVITY_KINDS = [
   "questionnaire_completed",
   "booking_created",
   "booking_cancelled",
+  "portal_link_sent",
+  "portal_access_revoked",
+  "message_sent",
+  "message_received",
+  "file_uploaded",
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
@@ -934,6 +939,97 @@ export const calendarConnections = pgTable("calendar_connections", {
   ...timestamps,
 });
 
+// --- Client portal (M06) -----------------------------------------------------
+
+/**
+ * A magic link into the client portal. Only the SHA-256 of the token is
+ * stored. Links are multi-use until they expire (mail scanners open links,
+ * which would burn a single-use one) and can be revoked.
+ */
+export const portalLinks = pgTable(
+  "portal_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    clientId: uuid("client_id").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    /** Made for a message email. Doesn't count toward the issuance limit or the summary. */
+    forNotification: boolean("for_notification").default(false).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("portal_links_token_hash_idx").on(t.tokenHash),
+    index("portal_links_client_idx").on(t.workspaceId, t.clientId, t.createdAt),
+    foreignKey({
+      name: "portal_links_client_fk",
+      columns: [t.workspaceId, t.clientId],
+      foreignColumns: [clients.workspaceId, clients.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/** Files shared on a project, by the studio or the client. Bytes live in Storage. */
+export const projectFiles = pgTable(
+  "project_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull(),
+    /** Set when a studio member uploaded it; null with fromClient for the client. */
+    uploadedBy: uuid("uploaded_by").references(() => users.id, { onDelete: "set null" }),
+    fromClient: boolean("from_client").default(false).notNull(),
+    name: text("name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    storageKey: text("storage_key").notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    unique("project_files_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("project_files_project_idx").on(t.workspaceId, t.projectId, t.createdAt),
+    check("project_files_size_check", sql`${t.size} >= 0`),
+    foreignKey({
+      name: "project_files_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/** The message thread on a project, between the studio and the client. */
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull(),
+    authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+    fromClient: boolean("from_client").default(false).notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("messages_project_idx").on(t.workspaceId, t.projectId, t.createdAt),
+    check("messages_body_check", sql`length(${t.body}) between 1 and 5000`),
+    foreignKey({
+      name: "messages_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("cascade"),
+  ],
+);
+
 export const clientsRelations = relations(clients, ({ one, many }) => ({
   workspace: one(workspaces, { fields: [clients.workspaceId], references: [workspaces.id] }),
   projects: many(projects),
@@ -954,3 +1050,6 @@ export type FormSubmission = typeof formSubmissions.$inferSelect;
 export type BookingLink = typeof bookingLinks.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;
 export type CalendarConnection = typeof calendarConnections.$inferSelect;
+export type PortalLink = typeof portalLinks.$inferSelect;
+export type ProjectFile = typeof projectFiles.$inferSelect;
+export type Message = typeof messages.$inferSelect;

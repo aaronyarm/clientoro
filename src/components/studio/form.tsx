@@ -144,3 +144,46 @@ export function SubmitButton({
     </Button>
   );
 }
+
+/** A file input that shows the action's error for it, like Field. */
+export function FileField({
+  name,
+  id = name,
+  label,
+  hint,
+  accept,
+}: {
+  name: string;
+  id?: string;
+  label: string;
+  hint?: string;
+  accept?: string;
+}) {
+  const error = useContext(ErrorsContext)[name];
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  return (
+    <div className="min-w-0 flex-1">
+      <Label htmlFor={id} className="mb-2">
+        {label}
+      </Label>
+      <input
+        type="file"
+        id={id}
+        name={name}
+        accept={accept}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        className="block w-full border border-input bg-card text-sm text-muted-foreground file:mr-3 file:h-10 file:cursor-pointer file:border-0 file:border-r file:border-input file:bg-background file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted aria-invalid:border-destructive"
+      />
+      {error ? (
+        <p id={`${id}-error`} className="mt-1.5 text-xs text-destructive">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}

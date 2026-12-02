@@ -5,6 +5,11 @@ import {
   BadgeDollarSign,
   CalendarCheck,
   CalendarX,
+  KeyRound,
+  KeySquare,
+  MessageSquare,
+  MessageSquareReply,
+  Paperclip,
   ClipboardCheck,
   ClipboardList,
   Inbox,
@@ -50,6 +55,11 @@ const ICONS = {
   questionnaire_completed: ClipboardCheck,
   booking_created: CalendarCheck,
   booking_cancelled: CalendarX,
+  portal_link_sent: KeyRound,
+  portal_access_revoked: KeySquare,
+  message_sent: MessageSquareReply,
+  message_received: MessageSquare,
+  file_uploaded: Paperclip,
 } as const;
 
 function describe(item: ActivityItem, showContext: boolean, timeZone: string): string {
@@ -141,6 +151,18 @@ function describe(item: ActivityItem, showContext: boolean, timeZone: string): s
     }
     case "booking_cancelled":
       return "Booking cancelled";
+    case "portal_link_sent":
+      return data.by === "client" ? "Client asked for a new portal link" : "Portal link sent";
+    case "portal_access_revoked":
+      return "Portal links turned off";
+    case "message_sent":
+      return "Message sent to the client";
+    case "message_received":
+      return "Message from the client";
+    case "file_uploaded":
+      return typeof data.name === "string"
+        ? `${data.fromClient ? "Client shared" : "Shared"} ${data.name}`
+        : "File shared";
     default:
       return "Updated";
   }

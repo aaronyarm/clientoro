@@ -4,12 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createProjectAction, deleteClientAction } from "../../actions";
+import { createPortalLinkAction, revokePortalAccessAction } from "../../portal-actions";
 import { ActivityTimeline } from "@/components/studio/activity-timeline";
 import { DateTile } from "@/components/studio/date-tile";
+import { ConfirmAction } from "@/components/studio/confirm-action";
 import { DeleteClientButton } from "@/components/studio/delete-client-button";
 import { ActionForm, Field, SubmitButton } from "@/components/studio/form";
 import { LoadingText } from "@/components/studio/loading-text";
 import { NotesSection } from "@/components/studio/notes-section";
+import { CreatePortalLink } from "@/components/studio/portal-access";
 import { PageHeader, Panel, Section } from "@/components/studio/page-header";
 import { StageBadge } from "@/components/studio/stage-badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +21,8 @@ import { listActivity } from "@/lib/crm/activity";
 import { getClient } from "@/lib/crm/clients";
 import { listNotes } from "@/lib/crm/notes";
 import { listProjects } from "@/lib/crm/projects";
-import { formatEventDate } from "@/lib/format";
+import { formatEventDate, formatTimestamp } from "@/lib/format";
+import { portalSummary } from "@/lib/portal/access";
 import { requireStudioContext } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Client" };
@@ -41,11 +45,18 @@ async function ClientDetail({
   const db = getDb();
   const client = await getClient(db, workspace.id, clientId);
   if (!client) notFound();
-  const [projects, notes, activity] = await Promise.all([
+  const [projects, notes, activity, portal] = await Promise.all([
     listProjects(db, workspace.id, { clientId: client.id }),
     listNotes(db, workspace.id, { clientId: client.id }),
     listActivity(db, workspace.id, { clientId: client.id }),
+    portalSummary(db, workspace.id, client.id),
   ]);
+  const day = (d: Date) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: workspace.timezone,
+      month: "short",
+      day: "numeric",
+    }).format(d);
 
   const contact = [
     client.email && {
@@ -187,6 +198,52 @@ async function ClientDetail({
                 </p>
               )}
             </Panel>
+          </Section>
+          <Section title="Client portal">
+            <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+              {portal.latest ? (
+                <>
+                  {portal.active === 1 ? "One link works" : `${portal.active} links work`}, the
+                  newest until <span className="type-data">{day(portal.latest)}</span>.
+                </>
+              ) : (
+                <>
+                  A private page where {client.name} sees documents, invoices, files and messages.
+                  No password; links work for 14 days.
+                </>
+              )}
+              {portal.lastUsedAt && (
+                <>
+                  {" "}
+                  Last opened{" "}
+                  <span className="type-data">
+                    {formatTimestamp(portal.lastUsedAt, workspace.timezone)}
+                  </span>
+                  .
+                </>
+              )}
+            </p>
+            <CreatePortalLink
+              action={createPortalLinkAction.bind(null, client.id)}
+              hasEmail={Boolean(client.email)}
+            />
+            {portal.active > 0 && (
+              <div className="mt-3">
+                <ConfirmAction
+                  trigger={
+                    <Button variant="ghost" size="sm">
+                      Turn off links
+                    </Button>
+                  }
+                  title="Turn off portal links?"
+                  description={`Every portal link ${client.name} has stops working at once, and old links can't ask for a new one. Proposal, contract and invoice links sent separately keep working.`}
+                  confirmLabel="Turn off links"
+                  pendingLabel="Turning off…"
+                  destructive
+                  action={revokePortalAccessAction.bind(null, client.id)}
+                />
+              </div>
+            )}
           </Section>
           <Section title="Activity">
             <ActivityTimeline items={activity} timeZone={workspace.timezone} />
