@@ -1,12 +1,17 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  date,
+  foreignKey,
   index,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -129,6 +134,8 @@ export const workspaceMembers = pgTable(
 
 export const workspacesRelations = relations(workspaces, ({ many }) => ({
   members: many(workspaceMembers),
+  clients: many(clients),
+  projects: many(projects),
 }));
 
 export const workspaceMembersRelations = relations(workspaceMembers, ({ one }) => ({
@@ -137,4 +144,156 @@ export const workspaceMembersRelations = relations(workspaceMembers, ({ one }) =
     references: [workspaces.id],
   }),
   user: one(users, { fields: [workspaceMembers.userId], references: [users.id] }),
+}));
+
+// ---------------------------------------------------------------------------
+// CRM: clients, projects, notes, activity.
+// Child rows reference their parent through (workspace_id, parent_id), so the
+// database itself rejects a row that points into another workspace.
+// ---------------------------------------------------------------------------
+
+export const PROJECT_STAGES = ["inquiry", "proposal", "booked", "delivered", "archived"] as const;
+export type ProjectStage = (typeof PROJECT_STAGES)[number];
+export const projectStage = pgEnum("project_stage", PROJECT_STAGES);
+
+export const PROJECT_STATUSES = ["active", "on_hold", "cancelled"] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+export const projectStatus = pgEnum("project_status", PROJECT_STATUSES);
+
+export const clients = pgTable(
+  "clients",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    email: text("email"),
+    phone: text("phone"),
+    address: text("address"),
+    notes: text("notes"),
+    ...timestamps,
+  },
+  (t) => [
+    unique("clients_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("clients_workspace_name_idx").on(t.workspaceId, sql`lower(${t.name})`),
+    index("clients_workspace_email_idx").on(t.workspaceId, sql`lower(${t.email})`),
+  ],
+);
+
+export const projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    clientId: uuid("client_id").notNull(),
+    title: text("title").notNull(),
+    /** Plain calendar date in the workspace time zone (YYYY-MM-DD). */
+    eventDate: date("event_date", { mode: "string" }),
+    stage: projectStage("stage").default("inquiry").notNull(),
+    status: projectStatus("status").default("active").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    unique("projects_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("projects_workspace_stage_idx").on(t.workspaceId, t.stage),
+    index("projects_workspace_client_idx").on(t.workspaceId, t.clientId),
+    // NO ACTION (not cascade): a client with projects, and later signed contracts, cannot be
+    // deleted. NO ACTION rather than RESTRICT so deleting a whole workspace still works.
+    foreignKey({
+      name: "projects_client_fk",
+      columns: [t.workspaceId, t.clientId],
+      foreignColumns: [clients.workspaceId, clients.id],
+    }).onDelete("no action"),
+  ],
+);
+
+export const notes = pgTable(
+  "notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    clientId: uuid("client_id").notNull(),
+    projectId: uuid("project_id"),
+    authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+    body: text("body").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    index("notes_workspace_client_idx").on(t.workspaceId, t.clientId),
+    index("notes_workspace_project_idx").on(t.workspaceId, t.projectId),
+    foreignKey({
+      name: "notes_client_fk",
+      columns: [t.workspaceId, t.clientId],
+      foreignColumns: [clients.workspaceId, clients.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "notes_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const ACTIVITY_KINDS = [
+  "client_created",
+  "client_updated",
+  "project_created",
+  "project_updated",
+  "stage_changed",
+  "note_added",
+] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+
+/** Append-only timeline of what happened on a client and its projects. */
+export const activityEvents = pgTable(
+  "activity_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    clientId: uuid("client_id").notNull(),
+    projectId: uuid("project_id"),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    kind: text("kind").$type<ActivityKind>().notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().default({}).notNull(),
+    // clock_timestamp, not now(): several events written in one transaction keep their order.
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .default(sql`clock_timestamp()`)
+      .notNull(),
+  },
+  (t) => [
+    index("activity_workspace_client_idx").on(t.workspaceId, t.clientId, t.createdAt),
+    index("activity_workspace_project_idx").on(t.workspaceId, t.projectId, t.createdAt),
+    index("activity_workspace_created_idx").on(t.workspaceId, t.createdAt),
+    check(
+      "activity_kind_check",
+      sql.raw(`kind in (${ACTIVITY_KINDS.map((k) => `'${k}'`).join(", ")})`),
+    ),
+    foreignKey({
+      name: "activity_client_fk",
+      columns: [t.workspaceId, t.clientId],
+      foreignColumns: [clients.workspaceId, clients.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "activity_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const clientsRelations = relations(clients, ({ one, many }) => ({
+  workspace: one(workspaces, { fields: [clients.workspaceId], references: [workspaces.id] }),
+  projects: many(projects),
+}));
+
+export const projectsRelations = relations(projects, ({ one }) => ({
+  workspace: one(workspaces, { fields: [projects.workspaceId], references: [workspaces.id] }),
+  client: one(clients, { fields: [projects.clientId], references: [clients.id] }),
 }));

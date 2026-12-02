@@ -43,3 +43,34 @@ Waiting for owner approval (stubs in use):
   - `.github/workflows/security.yml` calls `aaronyarm/security-baseline`, which links the repo to a personal account and must itself be public for a public caller.
 
 Next: M02 — Data model and CRM.
+
+## M02 — Data model and CRM
+
+- Date: 2026-12-02
+- Status: done
+- Note: run in the same session as M01, because the owner asked for it ("Go do m02").
+
+Shipped:
+
+- Migration `0001_crm`: `clients`, `projects` (stage enum inquiry | proposal | booked | delivered | archived; status active | on_hold | cancelled; `event_date` as a plain date), `notes`, `activity_events` (append-only, ordered by `clock_timestamp()`).
+- Workspace isolation in the database as well as in code: child rows reference parents through composite foreign keys `(workspace_id, parent_id)`, so a row can't point into another workspace. A client with projects can't be deleted (projects will hold contracts and payments).
+- Data layer in `src/lib/crm/`: every function takes `db` and `workspaceId` and scopes every query by it. Malformed ids return "not found" instead of a database error. Stage moves and their activity rows are written in one transaction. Search is a case-insensitive substring match on name or email, with LIKE wildcards escaped.
+- Studio UI under `/app`: overview (stage counts, upcoming event dates, recent activity, empty state), New inquiry (creates client + project in `inquiry` + first note in one step), clients list with search, client detail (projects, new project, notes, contact, activity), client create/edit/delete, pipeline board with one-click "next stage" and an archived view, project detail with a stage stepper, notes and activity, project edit, studio not-found page.
+- Server actions resolve the workspace from the session on every call and validate input with zod. Forms keep what the user typed when the server returns validation errors.
+- Test factory: `src/test/factories.ts` (workspace + owner, client, project).
+
+Tests run:
+
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` (27 tests) and `pnpm build` pass.
+- New tests: pipeline transitions, input validation, inquiry → proposal flow with the timeline asserted, client CRUD and delete rules, search (name, email, case, literal `%` and `_`, and under 200 ms on 500 clients), workspace isolation (workspace B can't list, search, read, update, delete, move, link or add notes to workspace A's records; the database rejects cross-workspace links).
+- Manual check of the production build (`next start` on a PGlite Postgres server) in Chrome: validation errors keep the typed values; New inquiry → project page → Move to Proposal → add note, all inside `/app`; search, pipeline and overview show the data; a second studio account opening the first studio's client and project URLs gets "Not found" and no data, and its search finds nothing.
+
+Known limits:
+
+- A missing record inside a streamed page shows the not-found screen with HTTP 200, not 404, because the status is sent before the streamed part renders (Cache Components). No data is shown.
+- No seed data yet (M09). Playwright arrives with M03.
+- `docker compose up` still unverified locally (no Docker); see M01.
+
+Waiting for owner approval: unchanged from M01.
+
+Next: M03 — Proposals, contracts, e-sign, signed PDF.

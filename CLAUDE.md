@@ -34,13 +34,15 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 ```
 src/app/(marketing)/   public pages (/)
 src/app/(auth)/        /login, /signup
-src/app/(studio)/app/  authenticated studio UI under /app
+src/app/(studio)/app/  authenticated studio UI under /app; actions.ts holds its server actions
 src/app/(portal)/      client portal under /p (M06)
 src/app/api/           Better Auth handler, /api/health, webhooks later
 src/db/                schema.ts, client.ts (lazy pg pool), migrations/
+src/components/studio/ studio UI pieces (ActionForm/Field, stage badge and stepper, notes, timeline)
 src/lib/               auth-config.ts (createAuth factory), auth.ts (app instance), session.ts (studio context), workspaces.ts
+src/lib/crm/           clients, projects, notes, activity: workspace-scoped data functions; validation.ts (zod), stages.ts
 src/proxy.ts           optimistic redirect to /login for /app without a session cookie
-src/test/              test helpers (PGlite database with migrations applied)
+src/test/              test helpers: db.ts (PGlite with migrations), factories.ts
 scripts/               migrate.mjs (runtime migrator used in Docker), worker.mjs
 docker/                entrypoint.sh (web | worker | migrate)
 ```
@@ -51,6 +53,8 @@ docker/                entrypoint.sh (web | worker | migrate)
 - Cache Components: anything that reads the request (session, headers) sits inside `<Suspense>`. Read `headers()` before touching env or the DB, so prerendering stops there.
 - Nothing connects to the DB or reads secrets at import time; `next build` must work without a database.
 - Tenancy: every business table has `workspace_id`. Get the workspace from `requireStudioContext()` and scope every query by it. A new user never joins an existing workspace implicitly.
+- Child tables reference parents with a composite foreign key `(workspace_id, parent_id)` against a unique `(workspace_id, id)`, so cross-workspace links fail in the database. Server actions never take a workspace id from the client.
+- Forms: use `ActionForm` + `Field` from `src/components/studio/form.tsx`. Actions return `FormState` (field errors) or redirect.
 - Sign-up policy: self-host closes sign-up after the first user unless `ALLOW_SIGNUP=true` (then each user gets a separate workspace). Cloud is always open.
 - Code under test takes a `db` argument (type `AnyDb`) so tests run on PGlite with the same migrations. No test-only branches in app code.
 - Money: integer minor units plus ISO 4217 code. Dates in UTC; event dates are plain dates in the workspace time zone.
