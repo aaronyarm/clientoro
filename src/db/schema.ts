@@ -110,6 +110,8 @@ export const workspaces = pgTable(
     taxLabel: text("tax_label"),
     taxId: text("tax_id"),
     plan: workspacePlan("plan").default("self_host").notNull(),
+    /** Next invoice number to hand out. Taken with a row lock when an invoice is sent. */
+    nextInvoiceNumber: integer("next_invoice_number").default(1).notNull(),
     ...timestamps,
   },
   (t) => [uniqueIndex("workspaces_slug_idx").on(t.slug)],
@@ -253,6 +255,12 @@ export const ACTIVITY_KINDS = [
   "contract_sent",
   "contract_signed",
   "contract_voided",
+  "invoice_sent",
+  "invoice_voided",
+  "payment_received",
+  "payment_failed",
+  "invoice_reminder_sent",
+  "late_fee_added",
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
@@ -483,6 +491,200 @@ export type ProposalLine = typeof proposalLines.$inferSelect;
 export type Contract = typeof contracts.$inferSelect;
 export type SignatureEvent = typeof signatureEvents.$inferSelect;
 
+// ---------------------------------------------------------------------------
+// Invoices and Stripe payments (M04). Payments are legal records: database
+// triggers in migration 0003 stop them, and invoices that were sent, from
+// being deleted.
+// ---------------------------------------------------------------------------
+
+/**
+ * The studio's own Stripe account, connected with the studio's own API key.
+ * Clientoro holds no Stripe account of its own. Secrets are encrypted with
+ * ENCRYPTION_KEY (AES-256-GCM).
+ */
+export const stripeConnections = pgTable("stripe_connections", {
+  workspaceId: uuid("workspace_id")
+    .primaryKey()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  accountIdEncrypted: text("account_id_encrypted").notNull(),
+  secretKeyEncrypted: text("secret_key_encrypted").notNull(),
+  webhookSecretEncrypted: text("webhook_secret_encrypted"),
+  webhookEndpointId: text("webhook_endpoint_id"),
+  /** Random path segment of this studio's webhook URL. Events are still verified by signature. */
+  webhookToken: text("webhook_token").notNull().unique(),
+  livemode: boolean("livemode").default(false).notNull(),
+  chargesEnabled: boolean("charges_enabled").default(false).notNull(),
+  ...timestamps,
+});
+
+export const INVOICE_STATUSES = ["draft", "sent", "partial", "paid", "overdue", "void"] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+export const invoiceStatus = pgEnum("invoice_status", INVOICE_STATUSES);
+
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull(),
+    /** The accepted proposal the lines were copied from, if any. */
+    proposalId: uuid("proposal_id"),
+    /** Sequential per workspace, given when the invoice is sent. */
+    number: integer("number"),
+    title: text("title").notNull(),
+    message: text("message"),
+    currency: text("currency").notNull(),
+    status: invoiceStatus("status").default("draft").notNull(),
+    token: text("token").notNull().unique(),
+    /** Share of the total due as a deposit when sent. 0 means one payment in full. */
+    depositPercent: integer("deposit_percent").default(25).notNull(),
+    /** When the balance is due (plain date). The deposit is due on the day it is sent. */
+    balanceDueOn: date("balance_due_on", { mode: "string" }),
+    /** Optional flat late fee (minor units) added once a payment is this many days late. */
+    lateFeeAmount: integer("late_fee_amount"),
+    lateFeeAfterDays: integer("late_fee_after_days"),
+    lateFeeAppliedAt: timestamp("late_fee_applied_at", { withTimezone: true }),
+    issuedOn: date("issued_on", { mode: "string" }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+    lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
+    reminderCount: integer("reminder_count").default(0).notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    unique("invoices_workspace_id_id_key").on(t.workspaceId, t.id),
+    unique("invoices_workspace_number_key").on(t.workspaceId, t.number),
+    index("invoices_workspace_project_idx").on(t.workspaceId, t.projectId),
+    index("invoices_status_idx").on(t.status),
+    check("invoices_deposit_check", sql`${t.depositPercent} between 0 and 99`),
+    check("invoices_late_fee_check", sql`${t.lateFeeAmount} is null or ${t.lateFeeAmount} > 0`),
+    check(
+      "invoices_late_days_check",
+      sql`${t.lateFeeAfterDays} is null or ${t.lateFeeAfterDays} between 1 and 365`,
+    ),
+    foreignKey({
+      name: "invoices_project_fk",
+      columns: [t.workspaceId, t.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("no action"),
+    foreignKey({
+      name: "invoices_proposal_fk",
+      columns: [t.workspaceId, t.proposalId],
+      foreignColumns: [proposals.workspaceId, proposals.id],
+    }).onDelete("no action"),
+  ],
+);
+
+export const invoiceLines = pgTable(
+  "invoice_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    invoiceId: uuid("invoice_id").notNull(),
+    position: integer("position").notNull(),
+    description: text("description").notNull(),
+    details: text("details"),
+    quantity: integer("quantity").default(1).notNull(),
+    unitAmount: integer("unit_amount").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    index("invoice_lines_invoice_idx").on(t.workspaceId, t.invoiceId, t.position),
+    check("invoice_lines_quantity_check", sql`${t.quantity} > 0`),
+    check("invoice_lines_amount_check", sql`${t.unitAmount} >= 0`),
+    foreignKey({
+      name: "invoice_lines_invoice_fk",
+      columns: [t.workspaceId, t.invoiceId],
+      foreignColumns: [invoices.workspaceId, invoices.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const SCHEDULE_STATUSES = ["due", "processing", "paid"] as const;
+export type ScheduleStatus = (typeof SCHEDULE_STATUSES)[number];
+export const scheduleStatus = pgEnum("schedule_status", SCHEDULE_STATUSES);
+
+/** Deposit and balance (or one payment in full), fixed when the invoice is sent. */
+export const paymentScheduleItems = pgTable(
+  "payment_schedule_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    invoiceId: uuid("invoice_id").notNull(),
+    position: integer("position").notNull(),
+    label: text("label").notNull(),
+    amount: integer("amount").notNull(),
+    dueOn: date("due_on", { mode: "string" }).notNull(),
+    status: scheduleStatus("status").default("due").notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    unique("payment_schedule_items_workspace_id_id_key").on(t.workspaceId, t.id),
+    index("payment_schedule_items_invoice_idx").on(t.workspaceId, t.invoiceId, t.position),
+    check("payment_schedule_items_amount_check", sql`${t.amount} > 0`),
+    foreignKey({
+      name: "payment_schedule_items_invoice_fk",
+      columns: [t.workspaceId, t.invoiceId],
+      foreignColumns: [invoices.workspaceId, invoices.id],
+    }).onDelete("no action"),
+  ],
+);
+
+export const PAYMENT_STATUSES = ["pending", "succeeded", "failed"] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+export const paymentStatus = pgEnum("payment_status", PAYMENT_STATUSES);
+
+/** One Stripe Checkout payment against a schedule item. Never deleted. */
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    invoiceId: uuid("invoice_id").notNull(),
+    scheduleItemId: uuid("schedule_item_id").notNull(),
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull(),
+    status: paymentStatus("status").default("pending").notNull(),
+    /** Stripe payment method type, e.g. card or us_bank_account. */
+    method: text("method"),
+    stripeCheckoutSessionId: text("stripe_checkout_session_id").notNull().unique(),
+    stripePaymentIntentId: text("stripe_payment_intent_id"),
+    succeededAt: timestamp("succeeded_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("payments_invoice_idx").on(t.workspaceId, t.invoiceId),
+    check("payments_amount_check", sql`${t.amount} > 0`),
+    foreignKey({
+      name: "payments_invoice_fk",
+      columns: [t.workspaceId, t.invoiceId],
+      foreignColumns: [invoices.workspaceId, invoices.id],
+    }).onDelete("no action"),
+    foreignKey({
+      name: "payments_schedule_item_fk",
+      columns: [t.workspaceId, t.scheduleItemId],
+      foreignColumns: [paymentScheduleItems.workspaceId, paymentScheduleItems.id],
+    }).onDelete("no action"),
+  ],
+);
+
+/** Stripe webhook event ids already applied, so a replayed event changes nothing. */
+export const stripeEvents = pgTable("stripe_events", {
+  id: text("id").primaryKey(),
+  type: text("type").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const clientsRelations = relations(clients, ({ one, many }) => ({
   workspace: one(workspaces, { fields: [clients.workspaceId], references: [workspaces.id] }),
   projects: many(projects),
@@ -492,3 +694,8 @@ export const projectsRelations = relations(projects, ({ one }) => ({
   workspace: one(workspaces, { fields: [projects.workspaceId], references: [workspaces.id] }),
   client: one(clients, { fields: [projects.clientId], references: [clients.id] }),
 }));
+export type StripeConnection = typeof stripeConnections.$inferSelect;
+export type Invoice = typeof invoices.$inferSelect;
+export type InvoiceLine = typeof invoiceLines.$inferSelect;
+export type PaymentScheduleItem = typeof paymentScheduleItems.$inferSelect;
+export type Payment = typeof payments.$inferSelect;

@@ -1,7 +1,7 @@
-import type { ContractStatus, ProposalStatus } from "@/db/schema";
+import type { ContractStatus, InvoiceStatus, ProposalStatus } from "@/db/schema";
 import { cn } from "@/lib/utils";
 
-type Status = ProposalStatus | ContractStatus;
+type Status = ProposalStatus | ContractStatus | InvoiceStatus;
 
 const LABELS: Record<Status, string> = {
   draft: "Draft",
@@ -11,6 +11,9 @@ const LABELS: Record<Status, string> = {
   expired: "Expired",
   signed: "Signed",
   void: "Void",
+  partial: "Deposit paid",
+  paid: "Paid",
+  overdue: "Overdue",
 };
 
 // Square swatches from the Fuji morning palette: dawn for drafts, dusk for done.
@@ -22,6 +25,9 @@ const SWATCH: Record<Status, string> = {
   expired: "bg-mauve",
   signed: "bg-indigo",
   void: "bg-mauve",
+  partial: "bg-dusk-blue",
+  paid: "bg-indigo",
+  overdue: "bg-destructive",
 };
 
 export function DocumentStatus({ status, className }: { status: Status; className?: string }) {

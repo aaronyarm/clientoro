@@ -17,6 +17,9 @@ x-app-env: &app-env
   EMAIL_PROVIDER: ${EMAIL_PROVIDER:-smtp}
   SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
   EMAIL_FROM: ${EMAIL_FROM:-Clientoro <no-reply@localhost>}
+  # Encrypts each studio's Stripe key in the database. Optional: without it,
+  # invoices work but clients can't pay online.
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
 
 services:
   web:

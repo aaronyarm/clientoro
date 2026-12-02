@@ -33,7 +33,7 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
 
   e2e:
-    # Proposal -> accept -> contract -> sign -> signed PDF hash check, at desktop and 390px widths.
+    # Proposal -> accept -> contract -> sign -> signed PDF hash check -> invoice -> deposit and balance paid, at desktop and 390px widths.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -53,6 +53,8 @@ jobs:
       ALLOW_SIGNUP: "true"
       EMAIL_PROVIDER: log
       STORAGE_DRIVER: local
+      # Stripe calls go to the local stand-in that Playwright starts (e2e/fake-stripe.mjs).
+      STRIPE_API_BASE: http://127.0.0.1:12111
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,6 +72,7 @@ jobs:
       - name: Start app
         run: |
           export BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+          export ENCRYPTION_KEY=$(openssl rand -hex 32)
           nohup pnpm start -p 3311 > app.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://localhost:3311/api/health && break; sleep 2; done
       - run: pnpm e2e

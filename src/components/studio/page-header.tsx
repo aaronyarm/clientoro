@@ -56,8 +56,8 @@ export function Section({
   const id = `section-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
     <section aria-labelledby={id} className={className}>
-      <div className="mb-4 flex items-baseline justify-between gap-3 border-t border-foreground/80 pt-3">
-        <h2 id={id} className="type-heading text-[0.95rem]">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2 border-t border-foreground/80 pt-3">
+        <h2 id={id} className="type-heading text-[0.95rem] whitespace-nowrap">
           {title}
         </h2>
         {action}

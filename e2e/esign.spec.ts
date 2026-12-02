@@ -3,9 +3,13 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * The M03 acceptance path: a studio sends a proposal, the client accepts,
- * the studio sends a contract, the client signs, and the signed PDF's
- * SHA-256 matches the audit record. Screenshots go to test-results/screens.
+ * The acceptance path for M03 and M04: a studio sends a proposal, the client
+ * accepts, the studio sends a contract, the client signs (the signed PDF's
+ * SHA-256 matches the audit record), the studio connects its own Stripe
+ * account and sends an invoice, and the client pays the deposit and then the
+ * balance. Stripe is the local stand-in in e2e/fake-stripe.mjs; the app talks
+ * to it through STRIPE_API_BASE and receives real, signed webhooks.
+ * Screenshots go to test-results/screens.
  */
 
 const shot = (page: Page, name: string) =>
@@ -42,7 +46,7 @@ async function signUp(page: Page, name: string, email: string, password: string)
   throw new Error("Sign-up kept hitting the rate limit");
 }
 
-test("proposal to signed contract", async ({ page, browser }) => {
+test("proposal to signed contract to paid deposit", async ({ page, browser, request }) => {
   const id = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
   // Studio signs up.
@@ -150,6 +154,70 @@ test("proposal to signed contract", async ({ page, browser }) => {
   await page.goto(projectUrl);
   await expect(page.getByText("Contract signed by Harriet Vale")).toBeVisible();
   await shot(page, "07-project");
+
+  // Without Stripe, invoices still open and the studio sees a connect prompt.
+  await page.goto("/app/invoices");
+  await expect(page.getByText("Connect your Stripe account")).toBeVisible();
+  await shot(page, "08-invoices-empty");
+
+  // The studio connects its own Stripe account with its own (test) key.
+  await page.goto("/app/settings/payments");
+  await expect(page.locator("#secretKey:visible")).toBeVisible();
+  await shot(page, "09-payments-connect");
+  await page.locator("#secretKey:visible").fill("pk_test_wrongkind");
+  await page.getByRole("button", { name: "Connect Stripe" }).click();
+  await expect(page.getByText("That's a publishable key")).toBeVisible();
+  await page.locator("#secretKey:visible").fill(`sk_test_e2e_studio_${id}`);
+  await page.getByRole("button", { name: "Connect Stripe" }).click();
+  await expect(page.getByText("Connected in test mode")).toBeVisible();
+  await shot(page, "10-payments-connected");
+
+  // Invoice from the accepted proposal: 25% deposit now, balance before the event.
+  await page.goto(projectUrl);
+  await page.getByRole("button", { name: "New invoice" }).click();
+  await page.waitForURL(/\/app\/invoices\/[0-9a-f-]{36}$/);
+  const invoiceUrl = page.url();
+  await expect(page.getByText("Full-day coverage")).toBeVisible();
+  await expect(page.getByText("$625.00")).toBeVisible();
+  await shot(page, "11-invoice-draft");
+  await page.getByRole("button", { name: "Send invoice" }).click();
+  await confirmDialog(page, "Send invoice");
+  await expect(page.getByText("INV-0001").first()).toBeVisible();
+  const invoiceLink = await page
+    .getByRole("textbox", { name: "Client's payment link" })
+    .inputValue();
+
+  // The client pays the deposit on the (stand-in) Stripe page.
+  await client.goto(new URL(invoiceLink).pathname);
+  await shot(client, "12-client-invoice");
+  await client.getByRole("button", { name: "Pay deposit" }).click();
+  await client.waitForURL(/localhost:12111\/pay\//);
+  await expect(client.locator("#amount")).toHaveText("62500 usd");
+  await client.getByRole("button", { name: "Pay" }).click();
+  await client.waitForURL(/\/p\/invoice\/.+\?paid=1$/);
+  await expect(client.getByText("Thank you, your payment is received.")).toBeVisible();
+  await expect(client.getByRole("button", { name: "Pay deposit" })).toHaveCount(0);
+  await expect(client.getByText("$1,875.00").first()).toBeVisible();
+  await shot(client, "13-client-deposit-paid");
+
+  // Stripe retries the same webhook: nothing changes.
+  const replay = await request.post("http://localhost:12111/_replay");
+  expect((await replay.json()).body).toEqual({ received: true, result: "duplicate" });
+
+  await page.goto(invoiceUrl);
+  await expect(page.getByText("Deposit paid").first()).toBeVisible();
+  await expect(page.getByText("$625.00 of $2,500.00")).toBeVisible();
+  await shot(page, "14-studio-invoice-partial");
+
+  // The client pays the balance: the invoice is paid in full.
+  await client.goto(new URL(invoiceLink).pathname);
+  await client.getByRole("button", { name: "Pay balance" }).click();
+  await client.getByRole("button", { name: "Pay" }).click();
+  await client.waitForURL(/\?paid=1$/);
+  await expect(client.getByText("Paid in full.")).toBeVisible();
+  await shot(client, "15-client-paid");
+  await page.goto(invoiceUrl);
+  await expect(page.getByText("$2,500.00 of $2,500.00")).toBeVisible();
   await clientContext.close();
 });
 

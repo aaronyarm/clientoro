@@ -20,6 +20,12 @@ export default defineConfig({
     trace: "retain-on-failure",
     acceptDownloads: true,
   },
+  // The local Stripe stand-in. Start the app with STRIPE_API_BASE=http://127.0.0.1:12111.
+  webServer: {
+    command: "node e2e/fake-stripe.mjs",
+    url: "http://127.0.0.1:12111/_health",
+    reuseExistingServer: !process.env.CI,
+  },
   projects: [
     {
       name: "desktop",

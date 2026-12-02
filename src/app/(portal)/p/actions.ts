@@ -1,7 +1,11 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
+import { startCheckout } from "@/lib/billing/invoices";
+import { billingConfig } from "@/lib/billing/server";
+import { publicUrl } from "@/lib/public-url";
 import { contractSignedEmail } from "@/emails/documents";
 import type { FormState } from "@/lib/crm/form-state";
 import { fieldErrors } from "@/lib/crm/validation";
@@ -107,4 +111,30 @@ export async function signContractAction(
   }
   refresh();
   return null;
+}
+
+/**
+ * Opens Stripe Checkout for one payment on an invoice. The token is bound on
+ * the server page; the schedule item id is checked against that invoice.
+ */
+export async function payInvoiceAction(token: string, itemId: string): Promise<FormState> {
+  const config = billingConfig();
+  if (!config.ready) {
+    return { error: "Online payment isn't available for this invoice. Please contact the studio." };
+  }
+  const base = publicUrl(`/p/invoice/${token}`);
+  let result: Awaited<ReturnType<typeof startCheckout>>;
+  try {
+    result = await startCheckout(getDb(), config.factory, config.key, {
+      token,
+      itemId,
+      successUrl: `${base}?paid=1`,
+      cancelUrl: base,
+    });
+  } catch (error) {
+    console.error("[stripe] checkout failed:", (error as Error).message);
+    return { error: "The payment page didn't open. Please try again in a minute." };
+  }
+  if (!result.ok) return { error: result.error };
+  redirect(result.value.url);
 }

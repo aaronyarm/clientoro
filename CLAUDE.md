@@ -13,7 +13,8 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 - PostgreSQL 16 + Drizzle ORM (migrations in `src/db/migrations`)
 - Better Auth 1.7 (Drizzle adapter, plural table names, UUID ids)
 - Files: S3-compatible storage (MinIO in compose, local disk for dev); email: React Email + nodemailer (SMTP, SES, or log); PDFs: pdf-lib + fontkit
-- Later milestones: pg-boss, Stripe Connect Standard, Google Calendar
+- Payments: each studio's own Stripe account and key (`stripe` SDK), behind `PaymentGateway`; jobs: pg-boss
+- Later milestones: Google Calendar
 - Tests: Vitest with PGlite (in-memory Postgres, no Docker); Playwright from M03
 - pnpm 12, Node 22 (`.nvmrc`; local machine runs Node 24, which also works)
 - Deploy: `docker compose up` (web, worker, postgres, minio, mailpit); cloud uses the same image with `DEPLOYMENT=cloud`
@@ -23,10 +24,10 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 - Install: `pnpm install`
 - Dev: `pnpm dev` (needs `DATABASE_URL` to a Postgres 16 and `BETTER_AUTH_SECRET` in `.env`)
 - Test: `pnpm test`
-- E2E: `pnpm e2e` against a running app (see `e2e/README.md`; `PW_CHANNEL=chrome` uses installed Chrome)
+- E2E: `pnpm e2e` against a running app (see `e2e/README.md`; `PW_CHANNEL=chrome` uses installed Chrome; payments use the local Stripe stand-in `e2e/fake-stripe.mjs`)
 - Lint: `pnpm lint` (ESLint + Prettier check); fix formatting with `pnpm format`
 - Typecheck: `pnpm typecheck` (runs `next typegen` first)
-- Build: `pnpm build`
+- Build: `pnpm build` (also bundles the worker into `dist/worker.mjs`)
 - New migration after a schema change: `pnpm db:generate`; apply: `pnpm db:migrate`
 - Seed: `pnpm db:seed` (placeholder until M09)
 - Self-host: `cp .env.example .env`, set secrets, `docker compose up`
@@ -38,13 +39,17 @@ Open-source HoneyBook/Dubsado alternative for service businesses (photographers,
 src/app/(marketing)/   public pages (/)
 src/app/(auth)/        /login, /signup
 src/app/(studio)/app/  authenticated studio UI under /app; actions.ts holds its server actions
-src/app/(portal)/p/    client-facing pages by private token: /p/proposal/[token], /p/contract/[token] (+ /pdf); portal home arrives in M06
+src/app/(portal)/p/    client-facing pages by private token: /p/proposal/[token], /p/contract/[token] (+ /pdf), /p/invoice/[token]; portal home arrives in M06
 src/app/api/           Better Auth handler, /api/health, webhooks later
 src/db/                schema.ts, client.ts (lazy pg pool), migrations/
 src/components/studio/ studio UI pieces (ActionForm/Field, stage badge and stepper, notes, timeline)
 src/lib/               auth-config.ts (createAuth factory), auth.ts (app instance), session.ts (studio context), workspaces.ts
 src/lib/crm/           clients, projects, notes, activity: workspace-scoped data functions; validation.ts (zod), stages.ts
 src/lib/docs/          packages, proposals, contracts (send, sign, read signed PDF), default contract text
+src/lib/billing/       invoices, payment schedule, Stripe connection (studio's own key), webhooks, reminders job, emails
+src/lib/payments/      PaymentGateway interface (memory for tests) and the Stripe implementation
+src/lib/crypto.ts      field encryption (ENCRYPTION_KEY, AES-256-GCM) for stored secrets
+src/worker/            pg-boss worker, bundled by scripts/build-worker.mjs into dist/worker.mjs
 src/lib/esign/         hashing and public tokens, merge fields, contract text blocks
 src/lib/pdf/           signed contract PDF (pdf-lib + DejaVu Sans from assets/fonts)
 src/lib/storage/       Storage interface: memory (tests), local disk, S3/MinIO; server.ts picks one from env
@@ -53,7 +58,7 @@ src/emails/            React Email templates
 e2e/                   Playwright specs (see e2e/README.md); screenshots in test-results/screens
 src/proxy.ts           optimistic redirect to /login for /app without a session cookie
 src/test/              test helpers: db.ts (PGlite with migrations), factories.ts
-scripts/               migrate.mjs (runtime migrator used in Docker), worker.mjs
+scripts/               migrate.mjs (runtime migrator used in Docker), build-worker.mjs
 docker/                entrypoint.sh (web | worker | migrate)
 ```
 
@@ -69,6 +74,7 @@ docker/                entrypoint.sh (web | worker | migrate)
 - Legal records: a sent contract's frozen text, its document hash, a signed contract and every `signature_events` row are protected by database triggers (migration 0002). Never work around them; void and resend instead. They also stop a workspace cascade delete once a signature exists (to settle in M11).
 - Signing is one transaction (lock, integrity check, build and store PDF, audit row, status, stage). Emails go after commit and never undo a signature.
 - Storage and mail are injected like `db`: data functions take a `Storage`/`Mailer`/`buildPdf` argument; only actions and routes call `getStorage()`/`getMailer()`.
+- Payments: studios connect their own Stripe account by pasting their own key (stored encrypted). There is no Clientoro Stripe account or Connect platform (Stripe isn't available to the operator in Israel; owner decision 2026-12-02). Only the signed webhook marks a payment paid. Payments and sent invoices are protected by triggers (migration 0003). Data functions take a `GatewayFactory` like `db`; only actions and routes call `billingConfig()`.
 - Public pages identify everything from the token. Never accept a workspace, contract or client id from the browser on `/p` routes.
 - E-signature copy: "simple electronic signature". Never claim qualified/advanced signatures or "legally binding everywhere" (see `docs/e-signatures.md`).
 - Forms: use `ActionForm` + `Field` from `src/components/studio/form.tsx`. Actions return `FormState` (field errors) or redirect.

@@ -22,6 +22,13 @@
       "when": 1796193254092,
       "tag": "0002_esign",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796196830433,
+      "tag": "0003_invoices",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,10 @@
 import {
+  AlarmClock,
   ArrowRight,
   Ban,
+  BadgeDollarSign,
+  CircleAlert,
+  ReceiptText,
   Check,
   FileSignature,
   FileText,
@@ -15,6 +19,7 @@ import Link from "next/link";
 import type { ActivityItem } from "@/lib/crm/activity";
 import { isProjectStage, STAGE_LABELS } from "@/lib/crm/stages";
 import { formatTimestamp } from "@/lib/format";
+import { formatMoney } from "@/lib/money";
 
 const ICONS = {
   client_created: UserPlus,
@@ -29,11 +34,23 @@ const ICONS = {
   contract_sent: FileSignature,
   contract_signed: PenLine,
   contract_voided: Ban,
+  invoice_sent: ReceiptText,
+  invoice_voided: Ban,
+  payment_received: BadgeDollarSign,
+  payment_failed: CircleAlert,
+  invoice_reminder_sent: AlarmClock,
+  late_fee_added: ReceiptText,
 } as const;
 
 function describe(item: ActivityItem, showContext: boolean): string {
   const data = item.data as Record<string, unknown>;
   const title = item.projectTitle ?? (typeof data.title === "string" ? data.title : "project");
+  const number = typeof data.number === "string" ? data.number : "";
+  const label = typeof data.label === "string" ? data.label : "Payment";
+  const amount =
+    typeof data.amount === "number" && typeof data.currency === "string"
+      ? formatMoney(data.amount, data.currency)
+      : "a payment";
   switch (item.kind) {
     case "client_created":
       return showContext ? `${item.clientName} added as a client` : "Client added";
@@ -68,6 +85,24 @@ function describe(item: ActivityItem, showContext: boolean): string {
     }
     case "contract_voided":
       return "Contract voided";
+    case "invoice_sent":
+      return showContext ? `Invoice ${number} sent for ${title}` : `Invoice ${number} sent`;
+    case "invoice_voided":
+      return `Invoice ${number} voided`;
+    case "payment_received":
+      return data.unmatched
+        ? `Extra payment of ${amount} received on ${number}; refund it in Stripe if it was a mistake`
+        : showContext
+          ? `${item.clientName} paid ${amount} on ${number}`
+          : `${label} of ${amount} paid on ${number}`;
+    case "payment_failed":
+      return `${label} payment on ${number} failed`;
+    case "invoice_reminder_sent":
+      return data.overdue
+        ? `Overdue reminder sent for ${number}`
+        : `Payment reminder sent for ${number}`;
+    case "late_fee_added":
+      return `Late fee of ${amount} added to ${number}`;
     default:
       return "Updated";
   }

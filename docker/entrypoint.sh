@@ -7,7 +7,7 @@ case "$1" in
     exec node_modules/.bin/next start
     ;;
   worker)
-    exec node scripts/worker.mjs
+    exec node dist/worker.mjs
     ;;
   migrate)
     exec node scripts/migrate.mjs
