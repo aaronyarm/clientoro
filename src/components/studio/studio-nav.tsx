@@ -1,11 +1,10 @@
 "use client";
 
-import { Columns3, House, Menu, Plus, Users } from "lucide-react";
+import { Columns3, House, Menu, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LogoMark } from "@/components/logo";
-import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/logo";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
@@ -15,31 +14,27 @@ const links = [
   { href: "/app/clients", label: "Clients", icon: Users },
 ];
 
-function NavLinks({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
+const isActive = (pathname: string | null, href: string, exact?: boolean) =>
+  pathname !== null && (exact ? pathname === href : pathname.startsWith(href));
+
+/** Icon-over-label links for the indigo rail. */
+function RailLinks({ pathname }: { pathname: string | null }) {
   return (
-    <nav aria-label="Studio" className="flex flex-col gap-0.5">
+    <nav aria-label="Studio" className="flex flex-col">
       {links.map(({ href, label, icon: Icon, exact }) => {
-        const active = pathname !== null && (exact ? pathname === href : pathname.startsWith(href));
+        const active = isActive(pathname, href, exact);
         return (
           <Link
             key={href}
             href={href}
-            onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group flex h-9 items-center gap-3 rounded-lg px-2.5 text-[0.9rem] font-medium transition-colors",
-              active
-                ? "bg-accent text-accent-foreground"
-                : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
+              "relative flex flex-col items-center gap-1 py-3 text-[0.7rem] transition-colors",
+              active ? "bg-sidebar-accent text-dawn" : "text-dawn/65 hover:text-dawn",
             )}
           >
-            <Icon
-              className={cn(
-                "size-[1.05rem]",
-                active ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
-              )}
-              strokeWidth={2}
-            />
+            {active && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-peach" />}
+            <Icon className="size-[1.15rem]" strokeWidth={1.6} />
             {label}
           </Link>
         );
@@ -48,13 +43,12 @@ function NavLinks({ pathname, onNavigate }: { pathname: string | null; onNavigat
   );
 }
 
-export function SidebarNav() {
-  return <NavLinks pathname={usePathname()} />;
+export function RailNav() {
+  return <RailLinks pathname={usePathname()} />;
 }
 
-/** Rendered while the path is unknown (prerendering a dynamic route). */
-export function SidebarNavFallback() {
-  return <NavLinks pathname={null} />;
+export function RailNavFallback() {
+  return <RailLinks pathname={null} />;
 }
 
 export function MobileNav() {
@@ -62,23 +56,36 @@ export function MobileNav() {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Open menu">
-          <Menu />
-        </Button>
+      <SheetTrigger
+        aria-label="Open menu"
+        className="grid size-10 place-items-center text-dawn hover:bg-sidebar-accent"
+      >
+        <Menu className="size-5" strokeWidth={1.6} />
       </SheetTrigger>
-      <SheetContent side="left" className="w-72 gap-6 p-4">
-        <SheetTitle className="flex items-center gap-2.5">
-          <LogoMark />
-          <span className="type-heading text-[1.15rem]">Clientoro</span>
+      <SheetContent side="left" className="w-72 gap-0 border-0 bg-sidebar p-0 text-dawn">
+        <SheetTitle className="px-5 py-5">
+          <Logo href="/app" tone="light" />
         </SheetTitle>
-        <Button asChild size="lg" className="w-full">
-          <Link href="/app/inquiries/new" onClick={() => setOpen(false)}>
-            <Plus data-icon="inline-start" />
-            New inquiry
-          </Link>
-        </Button>
-        <NavLinks pathname={pathname} onNavigate={() => setOpen(false)} />
+        <nav aria-label="Studio" className="flex flex-col border-t border-sidebar-border">
+          {links.map(({ href, label, icon: Icon, exact }) => {
+            const active = isActive(pathname, href, exact);
+            return (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-3 border-b border-sidebar-border px-5 py-4 text-[0.95rem]",
+                  active ? "bg-sidebar-accent text-dawn" : "text-dawn/75",
+                )}
+              >
+                <Icon className="size-[1.1rem]" strokeWidth={1.6} />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
       </SheetContent>
     </Sheet>
   );

@@ -90,16 +90,18 @@ async function ClientDetail({
         <div className="min-w-0 space-y-12">
           <Section title="Projects">
             {projects.length > 0 && (
-              <ul className="mb-3 space-y-2">
+              <ul className="mb-3 divide-y divide-border border-y border-border">
                 {projects.map((p) => (
                   <li key={p.id}>
                     <Link
                       href={`/app/projects/${p.id}`}
-                      className="flex items-center gap-4 rounded-2xl border border-border bg-card p-3 pr-4 transition-colors hover:border-input"
+                      className="group flex items-center gap-5 py-3 pr-2 transition-colors hover:bg-card"
                     >
-                      <DateTile date={p.eventDate} />
+                      <DateTile date={p.eventDate} stage={p.stage} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{p.title}</span>
+                        <span className="block truncate group-hover:underline group-hover:underline-offset-4">
+                          {p.title}
+                        </span>
                         <span className="text-sm text-muted-foreground">
                           {formatEventDate(p.eventDate)}
                         </span>
@@ -111,11 +113,11 @@ async function ClientDetail({
               </ul>
             )}
             <details
-              className="group rounded-2xl border border-dashed border-input open:border-solid open:border-border open:bg-card"
+              className="group border border-dashed border-input open:border-solid open:border-border open:bg-card"
               open={projects.length === 0}
             >
-              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground group-open:text-foreground [&::-webkit-details-marker]:hidden">
-                <Plus className="size-4 text-primary" />
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm text-muted-foreground hover:text-foreground group-open:text-foreground [&::-webkit-details-marker]:hidden">
+                <Plus className="size-4" strokeWidth={1.6} />
                 New project for {client.name}
               </summary>
               <ActionForm
@@ -147,13 +149,13 @@ async function ClientDetail({
 
         <aside className="space-y-12">
           <Section title="Contact">
-            <Panel className="p-2">
+            <Panel>
               {contact.length === 0 ? (
                 <p className="p-3 text-sm text-muted-foreground">
                   No contact details.{" "}
                   <Link
                     href={`/app/clients/${client.id}/edit`}
-                    className="text-primary hover:underline"
+                    className="underline underline-offset-4"
                   >
                     Add some
                   </Link>
@@ -161,13 +163,13 @@ async function ClientDetail({
               ) : (
                 <dl>
                   {contact.map(({ icon: Icon, label, value, href }) => (
-                    <div key={label} className="flex gap-3 rounded-xl p-3">
+                    <div key={label} className="flex gap-3 p-3">
                       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                       <div className="min-w-0">
                         <dt className="sr-only">{label}</dt>
                         <dd className="text-sm break-words whitespace-pre-line">
                           {href ? (
-                            <a href={href} className="hover:text-primary">
+                            <a href={href} className="underline-offset-4 hover:underline">
                               {value}
                             </a>
                           ) : (
@@ -180,7 +182,7 @@ async function ClientDetail({
                 </dl>
               )}
               {client.notes && (
-                <p className="m-1 mt-1 rounded-xl bg-muted/60 p-3 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                <p className="border-t border-border p-3 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
                   {client.notes}
                 </p>
               )}

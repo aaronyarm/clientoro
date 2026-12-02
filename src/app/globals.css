@@ -6,14 +6,16 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Clientoro "Studio colour" tokens.
- * Cool grey canvas, white surfaces, slate ink, one signature colour (ultramarine).
- * Stage colours appear only as small markers.
+ * Clientoro "Fuji morning" tokens.
+ * The palette runs from dawn to dusk, and so does the pipeline:
+ *   #F4EAE2 dawn (canvas) → #ECC8B8 inquiry → #C0B7BE proposal → #7989A7 booked → #3E5079 delivered.
+ * Square corners everywhere (2px). Mono only for dates, counts and times.
  */
 
 @theme inline {
-  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-bricolage), var(--font-figtree), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-heading: var(--font-hanken), ui-sans-serif, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -42,69 +44,77 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --color-stage-inquiry: #e39b2d;
-  --color-stage-proposal: #7b5cf0;
-  --color-stage-booked: #24996a;
-  --color-stage-delivered: #2b8bd6;
-  --color-stage-archived: #9a9ca5;
+  --color-dawn: #f4eae2;
+  --color-peach: #ecc8b8;
+  --color-mauve: #c0b7be;
+  --color-dusk-blue: #7989a7;
+  --color-indigo: #3e5079;
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-stage-inquiry: #ecc8b8;
+  --color-stage-proposal: #c0b7be;
+  --color-stage-booked: #7989a7;
+  --color-stage-delivered: #3e5079;
+  --color-stage-archived: #d9d0ca;
+
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 2px;
+  --radius-4xl: 2px;
 }
 
 :root {
-  --background: #f2f3f6;
-  --foreground: #1c2024;
-  --card: #ffffff;
-  --card-foreground: #1c2024;
-  --popover: #ffffff;
-  --popover-foreground: #1c2024;
-  --primary: #2e3bef;
-  --primary-foreground: #ffffff;
-  --secondary: #e8e9ee;
-  --secondary-foreground: #1c2024;
-  --muted: #eceef2;
-  --muted-foreground: #60646c;
-  --accent: #eaecfe;
-  --accent-foreground: #1f29b8;
-  --destructive: #d93036;
-  --border: #dddee3;
-  --input: #d3d4db;
-  --ring: #2e3bef;
-  --radius: 0.625rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #1c2024;
-  --sidebar-primary: #2e3bef;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f0f1f5;
-  --sidebar-accent-foreground: #1c2024;
-  --sidebar-border: #e4e5ea;
-  --sidebar-ring: #2e3bef;
+  --background: #f4eae2;
+  --foreground: #263252;
+  --card: #fbf7f3;
+  --card-foreground: #263252;
+  --popover: #fbf7f3;
+  --popover-foreground: #263252;
+  --primary: #3e5079;
+  --primary-foreground: #f4eae2;
+  --secondary: #ebdfd6;
+  --secondary-foreground: #263252;
+  --muted: #ede2d9;
+  --muted-foreground: #645e6d;
+  --accent: #f1dbd0;
+  --accent-foreground: #263252;
+  --destructive: #b4373b;
+  --border: #e0d2c8;
+  --input: #cfc0b5;
+  --ring: #3e5079;
+  --radius: 2px;
+  --sidebar: #3e5079;
+  --sidebar-foreground: #f4eae2;
+  --sidebar-primary: #ecc8b8;
+  --sidebar-primary-foreground: #263252;
+  --sidebar-accent: #4a5d88;
+  --sidebar-accent-foreground: #f4eae2;
+  --sidebar-border: #34446a;
+  --sidebar-ring: #ecc8b8;
 }
 
-/* Condensed, tight display type for page titles: the one loud element. */
+/* Large, light page titles. */
 @utility type-display {
   font-family: var(--font-heading);
-  font-weight: 640;
-  font-variation-settings:
-    "opsz" 96,
-    "wdth" 78;
-  letter-spacing: -0.03em;
-  line-height: 0.95;
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
 }
 
 @utility type-heading {
   font-family: var(--font-heading);
-  font-weight: 600;
-  font-variation-settings:
-    "opsz" 24,
-    "wdth" 92;
-  letter-spacing: -0.015em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* Dates, counts and times: set like the shooting data on a photo. */
+@utility type-data {
+  font-family: var(--font-mono);
+  font-feature-settings: "zero" 0;
+  letter-spacing: 0;
 }
 
 @layer base {
@@ -113,13 +123,17 @@
   }
   html {
     @apply font-sans;
-    font-feature-settings: "ss01", "cv11";
   }
   body {
     @apply bg-background text-foreground;
   }
   ::selection {
-    background: color-mix(in oklch, var(--primary) 22%, transparent);
+    background: #ecc8b8;
+    color: #263252;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 

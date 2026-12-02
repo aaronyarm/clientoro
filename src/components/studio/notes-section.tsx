@@ -24,7 +24,7 @@ export function NotesSection({
       <ActionForm
         action={addNoteAction.bind(null, target)}
         resetOnSuccess
-        className="rounded-2xl border border-border bg-card p-3 focus-within:border-ring/60"
+        className="border border-border bg-card p-3 focus-within:border-foreground/50"
       >
         <Field
           name="body"
@@ -32,7 +32,7 @@ export function NotesSection({
           multiline
           rows={3}
           placeholder="Call notes, preferences, anything worth remembering"
-          className="[&_label]:sr-only [&_textarea]:border-0 [&_textarea]:px-1 [&_textarea]:shadow-none [&_textarea]:focus-visible:ring-0"
+          className="[&_label]:sr-only [&_textarea]:border-0 [&_textarea]:px-1 [&_textarea]:shadow-none [&_textarea]:focus-visible:ring-0 [&_textarea]:focus-visible:outline-none [&_textarea]:bg-transparent"
         />
         <div className="mt-2 flex justify-end">
           <SubmitButton size="default" pendingLabel="Adding…">
@@ -49,7 +49,7 @@ export function NotesSection({
             <li key={note.id} className="group flex gap-3">
               <span
                 aria-hidden
-                className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-[0.7rem] font-semibold text-secondary-foreground"
+                className="grid size-8 shrink-0 place-items-center bg-peach text-[0.7rem] font-medium text-indigo"
               >
                 {note.authorName ? initials(note.authorName) : "?"}
               </span>
@@ -57,7 +57,7 @@ export function NotesSection({
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="text-sm">
                     <span className="font-medium">{note.authorName ?? "Former member"}</span>
-                    <span className="ml-2 text-xs text-muted-foreground">
+                    <span className="type-data ml-2 text-[0.7rem] text-muted-foreground">
                       {formatTimestamp(note.createdAt, timeZone)}
                     </span>
                     {showProject && note.projectTitle && (

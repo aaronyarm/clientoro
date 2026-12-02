@@ -1,4 +1,4 @@
-import { STAGE_DOT } from "@/components/studio/stage-badge";
+import { STAGE_BG } from "@/components/studio/stage-badge";
 import type { ProjectStage } from "@/db/schema";
 
 const columns: {
@@ -10,21 +10,21 @@ const columns: {
     stage: "inquiry",
     label: "Inquiry",
     cards: [
-      { title: "Harbour elopement", who: "Noor & Elliot", date: "Apr 12" },
-      { title: "Newborn session", who: "The Okafors", date: "Feb 3" },
+      { title: "Harbour elopement", who: "Noor and Elliot", date: "12 Apr" },
+      { title: "Newborn session", who: "The Okafors", date: "03 Feb" },
     ],
   },
   {
     stage: "proposal",
     label: "Proposal",
-    cards: [{ title: "Vale wedding", who: "Harriet Vale", date: "Sep 18" }],
+    cards: [{ title: "Vale wedding", who: "Harriet Vale", date: "18 Sep" }],
   },
   {
     stage: "booked",
     label: "Booked",
     cards: [
-      { title: "Brand portraits", who: "Fennel Studio", date: "Mar 7" },
-      { title: "Garden wedding", who: "Ines & Tom", date: "Jun 21" },
+      { title: "Brand portraits", who: "Fennel Studio", date: "07 Mar" },
+      { title: "Garden wedding", who: "Ines and Tom", date: "21 Jun" },
     ],
   },
 ];
@@ -32,22 +32,19 @@ const columns: {
 /** A static, decorative pipeline used on public pages. Fictional names only. */
 export function PipelinePreview() {
   return (
-    <div
-      aria-hidden
-      className="grid w-[40rem] grid-cols-3 gap-3 rounded-3xl bg-background p-3 text-foreground shadow-2xl"
-    >
+    <div aria-hidden className="grid w-[36rem] grid-cols-3 gap-px bg-border text-foreground">
       {columns.map((col) => (
-        <div key={col.stage} className="rounded-2xl bg-muted/70 p-2">
-          <p className="flex items-center gap-2 px-1.5 pt-0.5 pb-2.5 text-xs font-medium">
-            <span className={`size-2 rounded-full ${STAGE_DOT[col.stage]}`} />
-            {col.label}
-          </p>
-          <div className="space-y-2">
+        <div key={col.stage} className="bg-background">
+          <div className={`h-1.5 ${STAGE_BG[col.stage]}`} />
+          <p className="border-b border-border px-3 py-2.5 text-xs font-medium">{col.label}</p>
+          <div className="space-y-2 p-2">
             {col.cards.map((c) => (
-              <div key={c.title} className="rounded-xl border border-border bg-card p-3">
-                <p className="text-sm font-medium">{c.title}</p>
+              <div key={c.title} className="border border-border bg-card p-3">
+                <p className="text-sm">{c.title}</p>
                 <p className="text-xs text-muted-foreground">{c.who}</p>
-                <p className="mt-2.5 text-[0.7rem] font-medium">{c.date}</p>
+                <p className="type-data mt-3 border-t border-border pt-2 text-[0.65rem]">
+                  {c.date}
+                </p>
               </div>
             ))}
           </div>

@@ -84,3 +84,11 @@ Next: M03 — Proposals, contracts, e-sign, signed PDF.
 - Tests run: `pnpm lint`, `pnpm typecheck`, `pnpm test` (27) and `pnpm build` pass. Checked in Chrome against the production build: home, sign-up, Today, pipeline (moving a card works), project, clients list, client detail, and deleting a client through the new dialog.
 - Not checked: the small-screen layout at 390px. The browser window couldn't be resized, and the app's `X-Frame-Options: DENY` header blocks previewing it in a frame. The layout is responsive in code (sidebar becomes a menu button below 1024px).
 - Known gap: an unexpected server error shows Next.js's default dark error page. A branded error page is still to do.
+
+## Design pass 2: "Fuji morning" (between M02 and M03)
+
+- Date: 2026-12-02
+- Why: the owner said pass 1 still looked like a one-shot AI design: rounded corners, pill buttons and the logo top left in a white sidebar. They supplied the "Fuji morning" palette (#F4EAE2, #ECC8B8, #C0B7BE, #7989A7, #3E5079) with a contour-band gradient.
+- Shipped: the palette maps to the pipeline stages, dawn to dusk. Square corners everywhere. A narrow indigo rail replaces the sidebar, with a vertical wordmark. New logo mark and favicon. Hanken Grotesk light page titles, with IBM Plex Mono for dates and times. Today has a four-colour stage strip and date tiles edged in each project's stage colour. The pipeline columns are headed by stage-colour bars. The project page has a swatch stage strip. A seeded contour-band sky (`src/components/contour-sky.tsx`) appears on sign-in, sign-up, home and the empty Today page.
+- Tests run: `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass. Checked in Chrome against the production build, at a 1910px wide window: home, sign-in, Today, pipeline, project, clients list, client detail and new inquiry.
+- Not checked: the small-screen layout. The rail becomes a top bar with a slide-out menu below 1024px, but nobody has looked at it in a browser yet.

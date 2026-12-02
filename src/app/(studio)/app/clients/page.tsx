@@ -112,7 +112,7 @@ async function ClientList({
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden
-                        className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold"
+                        className="grid size-9 shrink-0 place-items-center bg-peach text-xs font-medium text-indigo"
                       >
                         {initials(c.name)}
                       </span>

@@ -78,7 +78,7 @@ async function ProjectDetail({
         <aside className="space-y-12">
           <Panel className="divide-y divide-border">
             <div className="flex items-center gap-4 p-4">
-              <DateTile date={project.eventDate} />
+              <DateTile date={project.eventDate} stage={project.stage} />
               <div>
                 <p className="text-sm font-medium">{formatEventDate(project.eventDate)}</p>
                 <p className="text-sm text-muted-foreground">{STATUS_LABELS[project.status]}</p>
@@ -90,7 +90,7 @@ async function ProjectDetail({
             >
               <span
                 aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold"
+                className="grid size-9 shrink-0 place-items-center bg-peach text-xs font-medium text-indigo"
               >
                 {initials(client.name)}
               </span>

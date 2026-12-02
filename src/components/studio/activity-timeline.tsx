@@ -61,8 +61,8 @@ export function ActivityTimeline({
             {!last && (
               <span aria-hidden className="absolute top-8 bottom-0 left-[13px] w-px bg-border" />
             )}
-            <span className="relative grid size-[27px] shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground">
-              <Icon className="size-3.5" strokeWidth={2.2} />
+            <span className="relative grid size-[27px] shrink-0 place-items-center border border-border bg-background text-muted-foreground">
+              <Icon className="size-3.5" strokeWidth={1.6} />
             </span>
             <div className="min-w-0 pt-0.5">
               <p className="text-sm leading-snug">
@@ -73,7 +73,7 @@ export function ActivityTimeline({
                         ? `/app/projects/${item.projectId}`
                         : `/app/clients/${item.clientId}`
                     }
-                    className="hover:text-primary"
+                    className="underline-offset-4 hover:underline"
                   >
                     {text}
                   </Link>
@@ -81,8 +81,10 @@ export function ActivityTimeline({
                   text
                 )}
               </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {formatTimestamp(item.createdAt, timeZone)}
+              <p className="mt-1 text-xs text-muted-foreground">
+                <span className="type-data text-[0.7rem]">
+                  {formatTimestamp(item.createdAt, timeZone)}
+                </span>
                 {item.actorName && <span className="ml-2">{item.actorName}</span>}
               </p>
             </div>
