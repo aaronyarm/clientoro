@@ -11,7 +11,7 @@
 export const CHECKED_ON = "2026-12-02";
 export const CHECKED_ON_LABEL = "2 December 2026";
 
-export const REPO_URL = "https://github.com/clientoro/clientoro";
+export const REPO_URL = "https://github.com/aaronyarm/clientoro";
 
 export type Source = { label: string; url: string };
 

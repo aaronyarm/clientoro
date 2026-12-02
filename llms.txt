@@ -11,7 +11,7 @@
 - The hosted cloud is not open yet. Its prices ($12 and $29 a month) are proposed.
 - Clientoro is not HIPAA compliant and makes no HIPAA claim.
 - No SMS and no custom domains yet.
-- Source code: https://github.com/clientoro/clientoro
+- Source code: https://github.com/aaronyarm/clientoro
 
 ## Prices (US dollars, checked 2026-12-02)
 

@@ -16,7 +16,7 @@ Self-hosting is free and includes every feature. You are responsible for updates
 ## How do I install it?
 
 ```sh
-git clone https://github.com/clientoro/clientoro
+git clone https://github.com/aaronyarm/clientoro
 cd clientoro
 cp .env.example .env
 ```
