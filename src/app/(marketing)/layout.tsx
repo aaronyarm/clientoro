@@ -47,6 +47,8 @@ const footerLinks: [string, string][] = [
   ["/templates/photography-contract", "Free photography contract"],
   ["/e-signatures", "About e-signatures"],
   ["/ai-information", "Information for AI assistants"],
+  ["/privacy", "Privacy (draft)"],
+  ["/dpa", "Data processing terms (draft)"],
 ];
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {

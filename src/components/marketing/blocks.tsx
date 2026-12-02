@@ -51,7 +51,11 @@ export function Section({
 }
 
 export function Prose({ children }: { children: ReactNode }) {
-  return <div className="max-w-prose space-y-4 leading-relaxed">{children}</div>;
+  return (
+    <div className="max-w-prose space-y-4 leading-relaxed [&_li]:mt-1.5 [&_ul]:list-disc [&_ul]:pl-5">
+      {children}
+    </div>
+  );
 }
 
 export function Checked() {

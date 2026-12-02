@@ -85,3 +85,7 @@ Migrations run when the web container starts. Back up first.
 ## Coolify and Unraid
 
 Untested notes: [Coolify](coolify.md) (a compose file for Coolify's Docker Compose build pack) and [Unraid](unraid.md).
+
+## Exporting a studio
+
+The owner can download all studio data from Settings. See [export.md](export.md).

@@ -7,6 +7,7 @@ import {
   House,
   Menu,
   Package,
+  Settings,
   ReceiptText,
   Users,
   Workflow,
@@ -100,6 +101,15 @@ export function MobileNav() {
               </Link>
             );
           })}
+          <Link
+            href="/app/settings"
+            onClick={() => setOpen(false)}
+            aria-current={isActive(pathname, "/app/settings") ? "page" : undefined}
+            className="mt-6 flex items-center gap-3 border-y border-sidebar-border px-5 py-4 text-[0.95rem] text-dawn/75"
+          >
+            <Settings className="size-[1.1rem]" strokeWidth={1.6} />
+            Settings
+          </Link>
         </nav>
       </SheetContent>
     </Sheet>

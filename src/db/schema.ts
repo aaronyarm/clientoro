@@ -1267,6 +1267,36 @@ export const contractTemplates = pgTable(
   (t) => [unique("contract_templates_workspace_id_id_key").on(t.workspaceId, t.id)],
 );
 
+export const AUDIT_KINDS = ["workspace_exported"] as const;
+export type AuditKind = (typeof AUDIT_KINDS)[number];
+
+/**
+ * Workspace-level audit trail for events that belong to no client, such as a
+ * data export. Client and project events stay in activity_events.
+ */
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    kind: text("kind").$type<AuditKind>().notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .default(sql`clock_timestamp()`)
+      .notNull(),
+  },
+  (t) => [
+    index("audit_log_workspace_created_idx").on(t.workspaceId, t.createdAt),
+    check(
+      "audit_log_kind_check",
+      sql.raw(`kind in (${AUDIT_KINDS.map((k) => `'${k}'`).join(", ")})`),
+    ),
+  ],
+);
+
 export const clientsRelations = relations(clients, ({ one, many }) => ({
   workspace: one(workspaces, { fields: [clients.workspaceId], references: [workspaces.id] }),
   projects: many(projects),
@@ -1295,3 +1325,4 @@ export type WorkflowRun = typeof workflowRuns.$inferSelect;
 export type Import = typeof imports.$inferSelect;
 export type ImportDocument = typeof importDocuments.$inferSelect;
 export type ContractTemplate = typeof contractTemplates.$inferSelect;
+export type AuditEntry = typeof auditLog.$inferSelect;

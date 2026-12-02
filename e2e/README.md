@@ -23,3 +23,7 @@ Payments use `e2e/fake-stripe.mjs`, a small local stand-in for the Stripe API th
 `e2e/import.spec.ts` covers M08: a broken CSV refused with a message, the invented HoneyBook-style fixtures (`src/db/fixtures/imports/`) imported as 10 contacts and 5 projects with the per-row report, and a contract PDF (made in the test with pdf-lib) kept on a client and turned into a contract template without AI. No AI service is called.
 
 `e2e/marketing.spec.ts` covers M09: the home page and each cornerstone page (a two-sentence lead, a dated price table, JSON-LD that parses with FAQ markup matching the visible questions, the "not affiliated" line, no page-wide sideways scroll at 390px), `/llms.txt` equal to the repo copy, `/robots.txt` and `/ai-information`. `e2e/demo.spec.ts` signs in as the seeded demo owner and opens the pipeline, the Hartwell project and the workflows page.
+
+## Cloud mode
+
+`e2e/settings.spec.ts` has a cloud sign-up test that skips unless `E2E_DEPLOYMENT=cloud`. Run it against a server started with `DEPLOYMENT=cloud` and a freshly migrated database, without the demo seed (it refuses cloud mode): `E2E_DEPLOYMENT=cloud PW_CHANNEL=chrome pnpm exec playwright test e2e/settings.spec.ts`. The self-hosted tests in that file skip themselves in this mode.

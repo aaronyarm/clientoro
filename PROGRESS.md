@@ -333,4 +333,26 @@ Waiting for owner approval: the payments model is now "studio's own Stripe key" 
 - Tests: 153 unit tests. Full E2E: 49 of 50 passed; the e-sign deposit flow failed once on a visibility wait while the stand-in worker logged query failures against the single-connection PGlite server, then passed on rerun. Marketing (32) and empty states/templates (4) pass on the final build.
 - Coolify URL: `APP_URL` reads `${SERVICE_URL_WEB_3000}`, the form Coolify's docs show; whether the portless name resolves the same is not stated there, so it isn't used.
 
-Next: M11 — Cloud stubs: plans, billing page, export.
+## M11 — Cloud stubs: plans, billing page, export
+
+- Date: 2026-12-02
+- Status: done, except running `docker compose up` (no Docker on this machine).
+- Export: Settings, then Export your data (owner only, POST from a form, `no-store` attachment). One zip: `data.json` (every workspace table, column lists with secrets left out), `manifest.json` (every file and whether it is included) and `files/` (project files, signed contract PDFs, imported PDFs, named by id). Files are stored uncompressed and stop at 200 MB in total (the zip is built in memory in the web process); the rest are listed as skipped. Each export writes an `audit_log` row (migration 0010), shown under Past exports. `fflate` (MIT) builds the zip. See `docs/export.md`.
+- Tests: two studios, where the export of one holds nothing of the other; known Stripe values and every public token and portal hash are absent; the signed PDF is included; missing files are listed, not fatal. A test fails if a workspace table is not exported or a secret-looking column is undecided.
+- Settings: a Settings page (Payments, Plan, Export) reached from the account menu on desktop and the menu sheet on mobile.
+- Plan: `/app/billing`. Self-host says every feature, free. Cloud shows the current plan and the proposed Solo and Studio prices from `facts.ts`, read-only: no checkout, no card, no plan switch, no limits enforced.
+- Cloud sign-up: already opened a separate `cloud_solo` workspace per user (existing test). The sign-up page now says the cloud is in preview and nothing is charged. Checked in an extra E2E run with `DEPLOYMENT=cloud` (`E2E_DEPLOYMENT=cloud`).
+- Privacy and DPA: `/privacy` and `/dpa`, marked as drafts no lawyer has reviewed, with no entity named and no compliance claims. They list only the data flows the code has (operator's email provider, the studio's own Stripe, Google Calendar if connected, AI provider if set up; no telemetry). Legal pages, so no price table or verdicts. In the footer, not in `llms.txt`.
+- The download route checks the Origin against the Host the browser used (`x-forwarded-host` behind a proxy), not the server's own address, so exports work behind Docker and proxies.
+- Audit (§8): exports write `audit_log`. Signatures are recorded in `signature_events`, payments in `payments` and the activity timeline, imports in `imports` with their per-row report.
+- On a cloud instance the marketing pages still say the cloud is not open while sign-up says preview; fine for a stub.
+- Marketing lists inside `Prose` now show bullets.
+- Tests: 158 unit tests. Full E2E (self-host): 54 passed, 2 skipped (the cloud-only test). After the review fixes, `e2e/settings.spec.ts` passed again in both modes (self-host server on `-H 0.0.0.0`, browser on localhost). Screenshots reviewed at both widths: settings, plan (self-host and cloud), export, privacy, DPA.
+
+### Owner approvals added by M11
+
+- Cloud subscription provider: Polar proposed (Stripe isn't available to the operator in Israel); no billing code until approved.
+- Retention period for signed contracts and payments, which decides how studio deletion works. Until then deletion is a manual request.
+- Legal review of `/privacy` and `/dpa`, and the owning entity to name in them.
+
+Next: none in the spec. After M11, work happens only when asked (see the list after M11 in CLAUDE_CODE_PROMPT.md).
