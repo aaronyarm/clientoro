@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest something Clientoro should do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The job you need done, and how you do it today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: input
+    id: work
+    attributes:
+      label: What kind of studio or business do you run?
+      placeholder: Wedding photography, coaching, design...

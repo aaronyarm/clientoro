@@ -1,0 +1,45 @@
+name: Bug report
+description: Something doesn't work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please leave out client names, emails and anything else private. For a security problem, don't open an issue: see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a project
+        2. Click ...
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Where does it run?
+      options:
+        - docker compose
+        - Coolify
+        - Unraid
+        - pnpm dev / build
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Output of `git rev-parse --short HEAD`, or the image tag.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: From `docker compose logs web worker`. Remove secrets first.
+      render: text
