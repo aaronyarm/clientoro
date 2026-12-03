@@ -41,7 +41,7 @@ async function CloudNotice() {
       className="mt-6 border-l-2 border-peach pl-3 text-xs leading-relaxed text-muted-foreground"
     >
       Clientoro cloud is in preview. Nothing is charged: your studio starts on the Solo plan, and
-      its prices are proposed, pending approval.
+      nothing is charged while the cloud is in preview.
     </p>
   );
 }

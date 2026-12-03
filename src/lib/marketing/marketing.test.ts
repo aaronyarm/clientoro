@@ -19,7 +19,7 @@ describe("llms.txt", () => {
     expect(text).toContain("not HIPAA compliant");
     expect(text).toContain("simple electronic signatures");
     expect(text).toContain("not affiliated");
-    expect(text).toContain("proposed");
+    expect(text).toContain("cloud is not open yet");
     expect(text).toContain(CHECKED_ON);
   });
 });

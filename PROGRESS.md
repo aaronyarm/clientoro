@@ -389,3 +389,11 @@ Next: none in the spec. After M11, work happens only when asked (see the list af
 - Cloud prices. Billing shows the figures in `facts.ts` ($12/$120 Solo, $29/$290 Studio), but Polar charges whatever its products are set to. Marketing pages still say the cloud is not open and prices are proposed.
 - Opening the cloud: a Polar account (sandbox first), the four products, and the webhook, per `docs/cloud-billing.md`.
 - Retention period and legal review, unchanged.
+
+## After M11 — Cloud billing merged, prices approved
+
+- Date: 2026-12-03
+- PR #1 (cloud billing) merged with the owner's OK, after CI passed (check, e2e on Postgres, compose-smoke, security scans).
+- Owner approved the cloud prices: Solo $12 a month or $120 a year, Studio $29 a month or $290 a year. "Proposed" is gone from the marketing pages, the Plan page, sign-up, `llms.txt` and the README. The pages still say the cloud is not open yet.
+- No Polar sandbox for now (owner, 2026-12-03). Billing stays off until the `POLAR_*` variables are set; see `docs/cloud-billing.md`.
+- Still open: name, domain, owning entity, retention period, legal review of `/privacy` and `/dpa`, and a Polar account before the cloud opens.

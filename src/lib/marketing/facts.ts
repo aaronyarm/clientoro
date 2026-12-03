@@ -91,14 +91,14 @@ export const VENDORS: Record<Vendor["key"], Vendor> = {
         includes: "Every feature, on your own server",
       },
       {
-        name: "Cloud Solo (proposed)",
+        name: "Cloud Solo",
         monthly: 12,
         annualPerMonth: 10,
         annualTotal: 120,
         includes: "Every feature, hosted for you",
       },
       {
-        name: "Cloud Studio (proposed)",
+        name: "Cloud Studio",
         monthly: 29,
         annualPerMonth: 24.17,
         annualTotal: 290,
@@ -113,7 +113,7 @@ export const VENDORS: Record<Vendor["key"], Vendor> = {
     licence: "AGPL-3.0 (open source)",
     sources: [],
     notes: [
-      "Cloud prices are proposed and not yet approved. The cloud is not open yet.",
+      "The cloud is not open yet.",
       "Online payments need a Stripe account, so they work only where Stripe is available.",
     ],
   },
@@ -238,7 +238,7 @@ export function money(value: number | null, perUser = false): string {
 export function entryPrice(vendor: Vendor): string {
   const paid = vendor.plans.find((p) => (p.monthly ?? 0) > 0);
   const first = vendor.plans[0]!;
-  if (vendor.key === "clientoro") return "Free to self-host; cloud $12/mo (proposed)";
+  if (vendor.key === "clientoro") return "Free to self-host; cloud $12/mo";
   const plan = paid ?? first;
   const yearly =
     plan.annualTotal !== undefined
@@ -281,7 +281,7 @@ export const CLIENTORO_FACTS = [
   "Inquiry forms, proposals, contracts with a simple electronic signature, invoices with deposits, questionnaires, booking links, workflows and a client portal.",
   "Clients pay online through the studio's own Stripe account. Clientoro adds no fee. Online payments work only where Stripe is available.",
   "Imports contacts and projects from HoneyBook or Dubsado CSV exports. Contracts and forms come over as PDFs; an optional AI step, using your own AI provider, can turn them into editable templates. No import is perfect, so every row gets a report.",
-  "The hosted cloud is not open yet. Its prices ($12 and $29 a month) are proposed.",
+  "The hosted cloud is not open yet. Its prices are $12 and $29 a month.",
   "Clientoro is not HIPAA compliant and makes no HIPAA claim.",
   "No SMS and no custom domains yet.",
 ];

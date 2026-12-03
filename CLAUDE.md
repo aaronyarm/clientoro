@@ -103,7 +103,7 @@ docker/                entrypoint.sh (web | worker | migrate | seed)
 - Secrets only in `.env` (gitignored). `.env.example` uses `change-me` placeholders; the app refuses a `BETTER_AUTH_SECRET` that starts with `change-me`.
 - Cookies are Secure when `APP_URL` is https, so plain-http self-hosts still work.
 - Public text: no personal or employer names. Competitor names in plain text only, with the "not affiliated" line. Never claim HIPAA compliance.
-- Marketing: every price or competitor claim comes from `src/lib/marketing/facts.ts` with a source; never invent a price. Change a price only after re-checking the vendor page and moving `CHECKED_ON`, then regenerate `llms.txt` (`UPDATE_LLMS=1 pnpm exec vitest run src/lib/marketing`) and update the README table (a test compares them). Public copy follows the build: own-key Stripe (not Connect), cloud not open and prices proposed, no SMS or custom domains, simple electronic signatures, not HIPAA. Marketing pages stay static: no session, headers or `new Date()`. No approved domain yet, so no canonical URLs or sitemap.
+- Marketing: every price or competitor claim comes from `src/lib/marketing/facts.ts` with a source; never invent a price. Change a price only after re-checking the vendor page and moving `CHECKED_ON`, then regenerate `llms.txt` (`UPDATE_LLMS=1 pnpm exec vitest run src/lib/marketing`) and update the README table (a test compares them). Public copy follows the build: own-key Stripe (not Connect), cloud not open yet (prices approved 2026-12-03: Solo $12/$120, Studio $29/$290), no SMS or custom domains, simple electronic signatures, not HIPAA. Marketing pages stay static: no session, headers or `new Date()`. No approved domain yet, so no canonical URLs or sitemap.
 - Templates: downloads use [bracketed] blanks and carry the lawyer-review disclaimer inside the file; the in-app body uses only `MERGE_FIELDS`. Never call a template lawyer-approved or binding.
 - Coolify: `docker-compose.coolify.yml` must keep the same app variables as `docker-compose.yml` (a test checks). Leave `docker-compose.yml` as the one-command self-host.
 - Export: every workspace table is in `EXPORT_TABLES` (a test compares it with the schema). A new column whose name looks secret must be in `omit` or `keep`. Never export live public tokens, hashes used for rate limits, or anything from `accounts`, `sessions`, `stripe_connections`, `calendar_connections` or `portal_links`.
@@ -113,6 +113,6 @@ docker/                entrypoint.sh (web | worker | migrate | seed)
 
 ## Notes
 
-- Owner approvals pending (see `PROGRESS.md`): name, domain, cloud prices, payments model, owning entity. Licence AGPL-3.0 + CLA approved 2026-12-02.
+- Owner approvals pending (see `PROGRESS.md`): name, domain, owning entity, retention period, legal review. Cloud prices approved 2026-12-03; Polar approved 2026-12-02. Licence AGPL-3.0 + CLA approved 2026-12-02.
 - No Docker on this machine. The `compose-smoke` CI job builds the image and runs `docker compose up` on every push (first passed 2026-12-02, run 46891920531): health, login page, and a write to the storage volume from web and worker.
 - Next milestone: see `PROGRESS.md`.

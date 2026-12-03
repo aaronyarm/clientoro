@@ -18,7 +18,7 @@ import { VENDORS } from "@/lib/marketing/facts";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Clientoro is free to self-host with every feature. Proposed cloud prices: Solo $12 a month, Studio $29 a month. No fee on client payments.",
+    "Clientoro is free to self-host with every feature. Cloud prices: Solo $12 a month, Studio $29 a month. No fee on client payments.",
 };
 
 const verdicts: Verdict[] = [
@@ -30,12 +30,12 @@ const verdicts: Verdict[] = [
   {
     who: "Solo, wants it hosted",
     pick: "Cloud Solo when it opens",
-    why: "Proposed at $12 a month or $120 a year.",
+    why: "$12 a month or $120 a year.",
   },
   {
     who: "Studio with a small team",
     pick: "Cloud Studio when it opens",
-    why: "Proposed at $29 a month or $290 a year, for up to five users.",
+    why: "$29 a month or $290 a year, for up to five users.",
   },
 ];
 
@@ -46,7 +46,7 @@ const faqs: Faq[] = [
   },
   {
     q: "How much will the Clientoro cloud cost?",
-    a: "The proposed prices are $12 a month for Solo and $29 a month for Studio (up to five users). They are not final, and the cloud is not open yet.",
+    a: "$12 a month for Solo and $29 a month for Studio (up to five users), or $120 and $290 a year. The cloud is not open yet.",
   },
   {
     q: "Does Clientoro charge a fee on payments?",
@@ -66,7 +66,7 @@ export default function PricingPage() {
         title="Pricing"
         answer={[
           "Clientoro is free to self-host, with every feature and no fee on client payments.",
-          "A hosted cloud is planned at a proposed $12 a month for Solo and $29 a month for Studio; it is not open yet.",
+          "A hosted cloud is planned at $12 a month for Solo and $29 a month for Studio; it is not open yet.",
         ]}
       />
       <Section title="Plans">

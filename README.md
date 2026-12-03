@@ -6,23 +6,23 @@
 
 Clientoro is not affiliated with HoneyBook, Dubsado, Moxie or Bonsai. Product names belong to their owners.
 
-> Status: early. Everything below works in the self-hosted version. The hosted cloud is not open yet, and its prices are proposed. See [PROGRESS.md](PROGRESS.md).
+> Status: early. Everything below works in the self-hosted version. The hosted cloud is not open yet. See [PROGRESS.md](PROGRESS.md).
 
 ## How it compares
 
 Prices in US dollars, checked on 2 December 2026 on each vendor's pricing page. Other cells say only what the vendors' pricing or help pages state; "Not checked" means they don't say.
 
-|                      | Self-host        | Entry price                                | Automations and scheduler from                                          | E-sign                                          | Payments                                         | Importer                                                       | Licence     |
-| -------------------- | ---------------- | ------------------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------- | ----------- |
-| **Clientoro (ours)** | Yes, with Docker | Free to self-host; cloud $12/mo (proposed) | Every plan, including free self-hosting                                 | Simple electronic signature with an audit trail | Your own Stripe account, no Clientoro fee        | Contacts and projects from CSV; PDFs kept, optional AI rebuild | AGPL-3.0    |
-| HoneyBook            | No               | $36/mo ($29/mo yearly)                     | Essentials, $59/mo ($49/mo billed yearly)                               | Yes, every plan                                 | HoneyBook processes card and ACH payments itself | Not checked                                                    | Proprietary |
-| Dubsado              | No               | $35/mo ($335/yr)                           | Premier, $55/mo ($525/yr)                                               | Not checked                                     | Not checked                                      | Contacts from CSV                                              | Proprietary |
-| Moxie                | No               | $12/mo ($10/mo yearly)                     | Pro, $25/mo ($20/mo billed yearly)                                      | Contracts on every plan                         | Not checked                                      | Not checked                                                    | Proprietary |
-| Bonsai               | No               | $15/user/mo ($9/user/mo yearly)            | Not stated on the pricing page; scheduling from Essentials, $25/user/mo | Contracts from Essentials                       | Not checked                                      | Custom data import on Elite                                    | Proprietary |
+|                      | Self-host        | Entry price                     | Automations and scheduler from                                          | E-sign                                          | Payments                                         | Importer                                                       | Licence     |
+| -------------------- | ---------------- | ------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------- | ----------- |
+| **Clientoro (ours)** | Yes, with Docker | Free to self-host; cloud $12/mo | Every plan, including free self-hosting                                 | Simple electronic signature with an audit trail | Your own Stripe account, no Clientoro fee        | Contacts and projects from CSV; PDFs kept, optional AI rebuild | AGPL-3.0    |
+| HoneyBook            | No               | $36/mo ($29/mo yearly)          | Essentials, $59/mo ($49/mo billed yearly)                               | Yes, every plan                                 | HoneyBook processes card and ACH payments itself | Not checked                                                    | Proprietary |
+| Dubsado              | No               | $35/mo ($335/yr)                | Premier, $55/mo ($525/yr)                                               | Not checked                                     | Not checked                                      | Contacts from CSV                                              | Proprietary |
+| Moxie                | No               | $12/mo ($10/mo yearly)          | Pro, $25/mo ($20/mo billed yearly)                                      | Contracts on every plan                         | Not checked                                      | Not checked                                                    | Proprietary |
+| Bonsai               | No               | $15/user/mo ($9/user/mo yearly) | Not stated on the pricing page; scheduling from Essentials, $25/user/mo | Contracts from Essentials                       | Not checked                                      | Custom data import on Elite                                    | Proprietary |
 
 - HoneyBook Premium is $129/mo ($109/mo yearly) with unlimited team members; Essentials allows two.
 - Dubsado's pricing page shows yearly prices only; the monthly figures are from third-party reports. Both plans include three extra users; 4 to 10 users add $25/mo.
-- Clientoro cloud (proposed, not yet approved): Solo $12/mo or $120/yr; Studio $29/mo or $290/yr for up to 5 users.
+- Clientoro cloud (not open yet): Solo $12/mo or $120/yr; Studio $29/mo or $290/yr for up to 5 users.
 - Online payments use each studio's own Stripe account, so they work only where Stripe is available.
 - Clientoro is not HIPAA compliant.
 

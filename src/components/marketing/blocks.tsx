@@ -197,9 +197,9 @@ export function ComparisonTable({ keys = COMPARED }: { keys?: Vendor["key"][] })
       </Scroll>
       <Checked />
       <p className="mt-2 max-w-prose text-sm text-muted-foreground">
-        Clientoro&apos;s cloud prices are proposed; the cloud is not open yet. &ldquo;Not
-        checked&rdquo; means the vendor&apos;s pricing or help pages we read don&apos;t say; the
-        other cells say only what those pages state.
+        Clientoro&apos;s cloud is not open yet. &ldquo;Not checked&rdquo; means the vendor&apos;s
+        pricing or help pages we read don&apos;t say; the other cells say only what those pages
+        state.
       </p>
       <Sources sources={vendors.flatMap((v) => v.sources)} />
     </div>

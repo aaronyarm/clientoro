@@ -8,14 +8,14 @@
 - Inquiry forms, proposals, contracts with a simple electronic signature, invoices with deposits, questionnaires, booking links, workflows and a client portal.
 - Clients pay online through the studio's own Stripe account. Clientoro adds no fee. Online payments work only where Stripe is available.
 - Imports contacts and projects from HoneyBook or Dubsado CSV exports. Contracts and forms come over as PDFs; an optional AI step, using your own AI provider, can turn them into editable templates. No import is perfect, so every row gets a report.
-- The hosted cloud is not open yet. Its prices ($12 and $29 a month) are proposed.
+- The hosted cloud is not open yet. Its prices are $12 and $29 a month.
 - Clientoro is not HIPAA compliant and makes no HIPAA claim.
 - No SMS and no custom domains yet.
 - Source code: https://github.com/aaronyarm/clientoro
 
 ## Prices (US dollars, checked 2026-12-02)
 
-- Clientoro (ours): Free to self-host; cloud $12/mo (proposed). Automations and scheduler: Every plan, including free self-hosting. Self-host: Yes, with Docker. Licence: AGPL-3.0 (open source).
+- Clientoro (ours): Free to self-host; cloud $12/mo. Automations and scheduler: Every plan, including free self-hosting. Self-host: Yes, with Docker. Licence: AGPL-3.0 (open source).
 - HoneyBook: $36/mo ($29/mo yearly). Automations and scheduler: Essentials, $59/mo ($49/mo billed yearly). Self-host: No. Licence: Proprietary.
 - Dubsado: $35/mo ($335/yr). Automations and scheduler: Premier, $55/mo ($525/yr). Self-host: No. Licence: Proprietary.
 - Moxie: $12/mo ($10/mo yearly). Automations and scheduler: Pro, $25/mo ($20/mo billed yearly). Self-host: No. Licence: Proprietary.
@@ -24,7 +24,7 @@
 ## Pages
 
 - /: Product home
-- /pricing: Clientoro pricing: free self-host, proposed cloud prices
+- /pricing: Clientoro pricing: free self-host, cloud prices
 - /self-hosted: Self-hosting with Docker Compose
 - /open-source: Licence (AGPL-3.0) and what open source means here
 - /honeybook-alternative: Clientoro as a HoneyBook alternative

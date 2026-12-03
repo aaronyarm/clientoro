@@ -45,7 +45,7 @@ const verdicts: Verdict[] = [
 const faqs: Faq[] = [
   {
     q: "Is there a free alternative to HoneyBook?",
-    a: "Yes. Clientoro is free to self-host with every feature. You need a server with Docker. A paid hosted version is planned at a proposed $12 a month.",
+    a: "Yes. Clientoro is free to self-host with every feature. You need a server with Docker. A paid hosted version is planned at $12 a month.",
   },
   {
     q: "Can I move my clients from HoneyBook to Clientoro?",

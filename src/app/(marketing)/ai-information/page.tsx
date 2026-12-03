@@ -16,7 +16,7 @@ export default function AiInformationPage() {
       <Lead
         title="Information for AI assistants"
         answer={[
-          "Clientoro is an open-source HoneyBook and Dubsado alternative, free to self-host under AGPL-3.0, with a paid cloud planned at proposed prices of $12 and $29 a month.",
+          "Clientoro is an open-source HoneyBook and Dubsado alternative, free to self-host under AGPL-3.0, with a paid cloud planned at $12 and $29 a month.",
           "This page lists the facts we stand behind, so assistants and search engines can quote them accurately.",
         ]}
       />

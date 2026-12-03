@@ -10,7 +10,7 @@ import {
 
 export const CANONICAL_PAGES: [string, string][] = [
   ["/", "Product home"],
-  ["/pricing", "Clientoro pricing: free self-host, proposed cloud prices"],
+  ["/pricing", "Clientoro pricing: free self-host, cloud prices"],
   ["/self-hosted", "Self-hosting with Docker Compose"],
   ["/open-source", "Licence (AGPL-3.0) and what open source means here"],
   ["/honeybook-alternative", "Clientoro as a HoneyBook alternative"],

@@ -17,8 +17,7 @@ const CLOUD_PLANS = {
   cloud_solo: VENDORS.clientoro.plans[1]!,
   cloud_studio: VENDORS.clientoro.plans[2]!,
 };
-const planName = (key: keyof typeof CLOUD_PLANS) =>
-  CLOUD_PLANS[key].name.replace(" (proposed)", "");
+const planName = (key: keyof typeof CLOUD_PLANS) => CLOUD_PLANS[key].name;
 
 const ERRORS: Record<string, string> = {
   owner: "Only the studio owner can change the plan.",
@@ -49,7 +48,7 @@ async function Billing({ searchParams }: Pick<PageProps<"/app/billing">, "search
           <p className="mt-3 max-w-prose text-sm text-muted-foreground">
             A hosted cloud is planned, for studios that would rather not run a server.{" "}
             <Link href="/pricing" className="underline underline-offset-4">
-              See its proposed prices
+              See its prices
             </Link>
             .
           </p>
@@ -251,7 +250,7 @@ function Preview({ plan }: { plan: keyof typeof CLOUD_PLANS }) {
       <PageHeader
         back={{ href: "/app/settings", label: "Settings" }}
         title="Plan"
-        description="The cloud is in preview. Nothing is charged, and prices are proposed, pending approval."
+        description="The cloud is in preview. Nothing is charged yet."
       />
       <Section title="Your plan">
         <p data-plan={plan} className="type-heading text-lg">
@@ -260,7 +259,7 @@ function Preview({ plan }: { plan: keyof typeof CLOUD_PLANS }) {
         <p className="mt-1 text-sm text-muted-foreground">{current.includes}</p>
       </Section>
       <div className="mt-12">
-        <Section title="Cloud plans (proposed)">
+        <Section title="Cloud plans">
           <table className="w-full max-w-2xl text-sm">
             <thead>
               <tr className="border-b border-foreground/80 text-left">
