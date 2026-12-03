@@ -3,6 +3,8 @@ import { getDb } from "@/db/client";
 import { runInvoiceReminders } from "@/lib/billing/reminders";
 import { getMailer } from "@/lib/email/server";
 import { publicUrl } from "@/lib/public-url";
+import { readOnlyWorkspaceIds } from "@/lib/subscription/access";
+import { accessConfig } from "@/lib/subscription/config";
 import { tick } from "@/lib/workflows/engine";
 
 /**
@@ -19,7 +21,8 @@ const WORKFLOWS = "workflow-tick";
 const deps = () => ({ mailer: getMailer(), url: publicUrl });
 
 async function workflowTick() {
-  const result = await tick(getDb(), deps());
+  const db = getDb();
+  const result = await tick(db, deps(), new Date(), await readOnlyWorkspaceIds(db, accessConfig()));
   if (result.started || result.steps) {
     console.log(`[worker] workflows: ${result.started} runs started, ${result.steps} steps taken`);
   }
@@ -46,8 +49,14 @@ async function main() {
   // The engine's row locks make overlapping ticks safe.
   await boss.schedule(WORKFLOWS, "* * * * *");
   await boss.work(REMINDERS, async () => {
-    const run = await runInvoiceReminders(getDb(), getMailer(), new Date(), (token) =>
-      publicUrl(`/p/invoice/${token}`),
+    const db = getDb();
+    const paused = await readOnlyWorkspaceIds(db, accessConfig());
+    const run = await runInvoiceReminders(
+      db,
+      getMailer(),
+      new Date(),
+      (token) => publicUrl(`/p/invoice/${token}`),
+      paused,
     );
     console.log(
       `[worker] reminders: ${run.checked} open, ${run.reminded} sent, ${run.lateFees} late fees, ${run.failed} failed`,

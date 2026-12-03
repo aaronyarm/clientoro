@@ -13,6 +13,7 @@ import { zipSync, strToU8 } from "fflate";
 import {
   activityEvents,
   auditLog,
+  subscriptions,
   bookingLinks,
   bookings,
   clients,
@@ -100,6 +101,9 @@ export const EXPORT_TABLES: Spec[] = [
   { name: "imports", table: imports, omit: ["rows"] },
   { name: "import_documents", table: importDocuments, keep: ["storageKey"] },
   { name: "audit_log", table: auditLog },
+  // The studio's own subscription record: plan, status and the provider's ids
+  // (identifiers, not credentials; they let the studio match Polar receipts).
+  { name: "subscriptions", table: subscriptions },
 ];
 
 export function exportedColumns(spec: Spec) {

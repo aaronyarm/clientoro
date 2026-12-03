@@ -9,6 +9,7 @@ import {
   proposals,
   workflowRuns,
   workflows,
+  workspaces,
 } from "@/db/schema";
 import type { AnyDb } from "@/db/types";
 import { addInvoiceLine, createInvoice, sendInvoice } from "@/lib/billing/invoices";
@@ -192,6 +193,39 @@ describe("workflows", () => {
     expect(mailer.sent).toHaveLength(1);
     const runs = await runsFor(wf.id);
     expect(runs.map((r) => r.status).sort()).toEqual(["cancelled", "done"]);
+  });
+
+  it("pauses for a read-only studio and sends no backlog when it resumes", async () => {
+    const { workspace } = await createWorkspace(db, { plan: "cloud_solo" });
+    const form = await createForm(db, workspace.id, "lead");
+    const wf = await createWorkflow(db, workspace.id);
+    await addStep(db, workspace.id, wf.id, { type: "wait", days: 2 });
+    await addStep(db, workspace.id, wf.id, { type: "send_email", subject: "Hi", body: "Hello" });
+    await setWorkflowEnabled(db, workspace.id, wf.id, true, earlier());
+    await submitInquiry(form, workspace.id, "early@example.com");
+    const mailer = memoryMailer();
+    const now = Date.now();
+    await tick(db, { mailer, url }, new Date(now));
+    expect(await runsFor(wf.id)).toHaveLength(1);
+
+    // Read-only: a client's inquiry arrives, the waiting step falls due, nothing happens.
+    await submitInquiry(form, workspace.id, "during@example.com");
+    const paused = new Set([workspace.id]);
+    const during = await tick(db, { mailer, url }, new Date(now + 2 * DAY + 1000), paused);
+    expect(during).toEqual({ started: 0, steps: 0 });
+    expect(mailer.sent).toHaveLength(0);
+
+    // The studio subscribes: the backlog is skipped, not sent late.
+    await db
+      .update(workspaces)
+      .set({ automationsResumeAt: new Date(now + 3 * DAY) })
+      .where(eq(workspaces.id, workspace.id));
+    await tick(db, { mailer, url }, new Date(now + 3 * DAY + 1000));
+    expect(mailer.sent).toHaveLength(0);
+    const runs = await runsFor(wf.id);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]!.status).toBe("cancelled");
+    expect(runs[0]!.log.at(-1)?.detail ?? JSON.stringify(runs[0]!.log)).toContain("read-only");
   });
 
   it("checks package ids against the workspace when saving and when running", async () => {

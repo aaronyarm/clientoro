@@ -23,13 +23,16 @@ import { lineInputSchema } from "@/lib/docs/validation";
 import { getMailer } from "@/lib/email/server";
 import { parseMoney } from "@/lib/money";
 import { publicUrl } from "@/lib/public-url";
-import { requireStudioContext } from "@/lib/session";
+import { requireStudioContext, requireWritableStudio } from "@/lib/session";
 
 // Every action resolves the workspace from the session. Ids from the page are
 // only ever looked up inside that workspace.
 
-async function studio() {
-  const { user, workspace } = await requireStudioContext();
+/** allowReadOnly: only for actions that take access away (disconnecting an account). */
+async function studio(allowReadOnly = false) {
+  const { user, workspace } = await (allowReadOnly
+    ? requireStudioContext()
+    : requireWritableStudio());
   return { db: getDb(), user, workspace, workspaceId: workspace.id };
 }
 
@@ -89,7 +92,7 @@ export async function saveWebhookSecretAction(
 }
 
 export async function disconnectStripeAction(): Promise<FormState> {
-  const { db, workspaceId } = await studio();
+  const { db, workspaceId } = await studio(true);
   const config = billingConfig();
   if (config.ready) await disconnectStripe(db, config.factory, config.key, workspaceId);
   refresh();

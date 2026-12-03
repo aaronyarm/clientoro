@@ -11,7 +11,7 @@ import { MAX_FILE_BYTES, removeProjectFile, uploadProjectFile } from "@/lib/port
 import { postMessage } from "@/lib/portal/messages";
 import { messageError, uploadError } from "@/lib/portal/wording";
 import { publicUrl } from "@/lib/public-url";
-import { requireStudioContext } from "@/lib/session";
+import { requireStudioContext, requireWritableStudio } from "@/lib/session";
 import { getStorage } from "@/lib/storage/server";
 
 export type PortalLinkState = { error?: string; link?: string; emailed?: boolean } | null;
@@ -21,7 +21,7 @@ const warn = (what: string, error: unknown) =>
 
 /** Creates a portal link, emails it when the client has an address, and shows it once. */
 export async function createPortalLinkAction(clientId: string): Promise<PortalLinkState> {
-  const { user, workspace } = await requireStudioContext();
+  const { user, workspace } = await requireWritableStudio();
   const db = getDb();
   const result = await issuePortalLink(db, workspace.id, clientId, { actorId: user.id });
   if (!result.ok) {
@@ -53,6 +53,7 @@ export async function createPortalLinkAction(clientId: string): Promise<PortalLi
 }
 
 export async function revokePortalAccessAction(clientId: string): Promise<FormState> {
+  // Revoking takes access away, so a read-only studio can still do it.
   const { user, workspace } = await requireStudioContext();
   await revokePortalAccess(getDb(), workspace.id, user.id, clientId);
   refresh();
@@ -64,7 +65,7 @@ export async function sendMessageAction(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { user, workspace } = await requireStudioContext();
+  const { user, workspace } = await requireWritableStudio();
   const db = getDb();
   const body = formData.get("body");
   const result = await postMessage(
@@ -110,7 +111,7 @@ export async function uploadFileAction(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { user, workspace } = await requireStudioContext();
+  const { user, workspace } = await requireWritableStudio();
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
     return { fieldErrors: { file: "Choose a file to share." } };
@@ -130,7 +131,7 @@ export async function uploadFileAction(
 }
 
 export async function removeFileAction(fileId: string): Promise<FormState> {
-  const { workspace } = await requireStudioContext();
+  const { workspace } = await requireWritableStudio();
   const removed = await removeProjectFile(getDb(), getStorage(), workspace.id, fileId);
   refresh();
   return removed ? null : { error: "That file was already removed." };

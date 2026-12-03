@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { getAuth } from "./auth";
 import { getDeployment } from "./deployment";
+import { getAccess } from "./subscription/access";
+import { accessConfig } from "./subscription/config";
 import { ensureWorkspaceForUser, getMembership } from "./workspaces";
 
 /**
@@ -23,4 +25,16 @@ export async function requireStudioContext() {
     (await getMembership(db, user.id)) ?? (await ensureWorkspaceForUser(db, user, getDeployment()));
 
   return { user, workspace: membership.workspace, role: membership.role };
+}
+
+/**
+ * Like requireStudioContext, for anything that creates, changes or sends. A
+ * read-only cloud studio (trial over, no subscription) is sent to the Plan page
+ * instead. Self-hosted studios are never read-only.
+ */
+export async function requireWritableStudio() {
+  const context = await requireStudioContext();
+  const access = await getAccess(getDb(), accessConfig(), context.workspace.id);
+  if (!access.writable) redirect("/app/billing?read-only=1");
+  return context;
 }

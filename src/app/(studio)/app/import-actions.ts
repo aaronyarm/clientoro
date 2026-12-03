@@ -23,14 +23,14 @@ import {
 } from "@/lib/import/documents";
 import { createImport, discardImport, getImport, runImport } from "@/lib/import/imports";
 import { TARGETS } from "@/lib/import/mapping";
-import { requireStudioContext } from "@/lib/session";
+import { requireWritableStudio } from "@/lib/session";
 import { getStorage } from "@/lib/storage/server";
 
 const pick = <T extends string>(list: readonly T[], value: FormDataEntryValue | null): T | null =>
   typeof value === "string" && (list as readonly string[]).includes(value) ? (value as T) : null;
 
 export async function uploadCsvAction(_: FormState, formData: FormData): Promise<FormState> {
-  const { user, workspace } = await requireStudioContext();
+  const { user, workspace } = await requireWritableStudio();
   const source = pick<ImportSource>(IMPORT_SOURCES, formData.get("source"));
   const kind = pick<ImportKind>(IMPORT_KINDS, formData.get("kind"));
   if (!source) return { fieldErrors: { source: "Choose where the file comes from." } };
@@ -61,7 +61,7 @@ export async function runImportAction(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { user, workspace } = await requireStudioContext();
+  const { user, workspace } = await requireWritableStudio();
   const db = getDb();
   const current = await getImport(db, workspace.id, importId);
   if (!current) return { error: "Import not found." };
@@ -86,13 +86,13 @@ export async function runImportAction(
 }
 
 export async function discardImportAction(importId: string): Promise<FormState> {
-  const { workspace } = await requireStudioContext();
+  const { workspace } = await requireWritableStudio();
   await discardImport(getDb(), workspace.id, importId);
   redirect("/app/import");
 }
 
 export async function uploadPdfAction(_: FormState, formData: FormData): Promise<FormState> {
-  const { user, workspace } = await requireStudioContext();
+  const { user, workspace } = await requireWritableStudio();
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { fieldErrors: { file: "Choose a PDF." } };
   if (file.size > MAX_PDF_BYTES) return { fieldErrors: { file: "The PDF is larger than 10 MB." } };
@@ -109,7 +109,7 @@ export async function uploadPdfAction(_: FormState, formData: FormData): Promise
 }
 
 export async function manualTemplateAction(documentId: string): Promise<FormState> {
-  const { workspace } = await requireStudioContext();
+  const { workspace } = await requireWritableStudio();
   const result = await createTemplateFromText(getDb(), workspace.id, documentId);
   if (!result.ok) return { error: result.error };
   refresh();
@@ -117,7 +117,7 @@ export async function manualTemplateAction(documentId: string): Promise<FormStat
 }
 
 export async function aiTemplateAction(documentId: string): Promise<FormState> {
-  const { workspace } = await requireStudioContext();
+  const { workspace } = await requireWritableStudio();
   const ai = aiFromEnv();
   if (!ai)
     return {
@@ -129,7 +129,7 @@ export async function aiTemplateAction(documentId: string): Promise<FormState> {
 }
 
 export async function deleteDocumentAction(documentId: string): Promise<FormState> {
-  const { workspace } = await requireStudioContext();
+  const { workspace } = await requireWritableStudio();
   await deleteImportDocument(getDb(), getStorage(), workspace.id, documentId);
   refresh();
   return null;
@@ -140,7 +140,7 @@ export async function updateContractTemplateAction(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { workspace } = await requireStudioContext();
+  const { workspace } = await requireWritableStudio();
   const parsed = contractTemplateSchema.safeParse({
     name: formData.get("name"),
     body: formData.get("body"),
@@ -153,13 +153,13 @@ export async function updateContractTemplateAction(
 }
 
 export async function deleteContractTemplateAction(templateId: string): Promise<FormState> {
-  const { workspace } = await requireStudioContext();
+  const { workspace } = await requireWritableStudio();
   await deleteContractTemplate(getDb(), workspace.id, templateId);
   redirect("/app/import");
 }
 
 export async function addPhotographyStarterAction(): Promise<FormState> {
-  const { workspace } = await requireStudioContext();
+  const { workspace } = await requireWritableStudio();
   const template = await addPhotographyStarter(getDb(), workspace.id);
   redirect(`/app/templates/${template.id}`);
 }

@@ -5,7 +5,10 @@ import { LogoMark, VerticalWordmark } from "@/components/logo";
 import { MobileNav, RailNav, RailNavFallback } from "@/components/studio/studio-nav";
 import { UserMenu } from "@/components/studio/user-menu";
 import { Button } from "@/components/ui/button";
+import { getDb } from "@/db/client";
 import { requireStudioContext } from "@/lib/session";
+import { getAccess, trialDaysLeft } from "@/lib/subscription/access";
+import { accessConfig } from "@/lib/subscription/config";
 
 export default function StudioLayout({ children }: LayoutProps<"/app">) {
   return (
@@ -51,6 +54,9 @@ export default function StudioLayout({ children }: LayoutProps<"/app">) {
       </header>
 
       <div className="flex min-w-0 flex-col">
+        <Suspense fallback={null}>
+          <AccessNotice />
+        </Suspense>
         <div className="hidden h-[4.5rem] border-b border-border lg:block">
           <div className="flex h-full w-full max-w-[78rem] items-center justify-between px-14">
             <Suspense fallback={<span />}>
@@ -80,4 +86,39 @@ async function RailUser() {
 async function WorkspaceName() {
   const { workspace } = await requireStudioContext();
   return <span className="text-sm text-muted-foreground">{workspace.name}</span>;
+}
+
+/** Cloud only, once billing is on: days left in the trial, or the read-only state. */
+async function AccessNotice() {
+  const { workspace } = await requireStudioContext();
+  const access = await getAccess(getDb(), accessConfig(), workspace.id);
+  if (access.state === "trial") {
+    const days = trialDaysLeft(access.trialEndsAt);
+    return (
+      <p
+        data-notice="trial"
+        className="border-b border-border bg-peach/45 px-4 py-2 text-sm sm:px-8 lg:px-14"
+      >
+        Free trial: <span className="type-data">{days}</span> {days === 1 ? "day" : "days"} left.{" "}
+        <Link href="/app/billing" className="underline underline-offset-4">
+          Choose a plan
+        </Link>
+      </p>
+    );
+  }
+  if (access.state === "read_only") {
+    return (
+      <p
+        data-notice="read-only"
+        role="status"
+        className="border-b border-border bg-peach px-4 py-2 text-sm sm:px-8 lg:px-14"
+      >
+        This studio is read-only. Your clients are not affected.{" "}
+        <Link href="/app/billing" className="underline underline-offset-4">
+          Subscribe to keep working
+        </Link>
+      </p>
+    );
+  }
+  return null;
 }

@@ -27,3 +27,9 @@ Payments use `e2e/fake-stripe.mjs`, a small local stand-in for the Stripe API th
 ## Cloud mode
 
 `e2e/settings.spec.ts` has a cloud sign-up test that skips unless `E2E_DEPLOYMENT=cloud`. Run it against a server started with `DEPLOYMENT=cloud` and a freshly migrated database, without the demo seed (it refuses cloud mode): `E2E_DEPLOYMENT=cloud PW_CHANNEL=chrome pnpm exec playwright test e2e/settings.spec.ts`. The self-hosted tests in that file skip themselves in this mode.
+
+## Cloud billing
+
+`e2e/subscription.spec.ts` skips unless `E2E_BILLING=1`. It runs against a `DEPLOYMENT=cloud` server with `CLOUD_TRIAL_DAYS=0` (a new studio starts read-only), `POLAR_API_URL=http://127.0.0.1:12112`, a throwaway `POLAR_ACCESS_TOKEN` and `POLAR_WEBHOOK_SECRET` (`whsec_` plus base64, for example `whsec_$(openssl rand -base64 24)`) and any four `POLAR_PRODUCT_*` ids. Playwright starts `e2e/fake-polar.mjs` on port 12112 when `E2E_BILLING` is set; give it the same token and secret as `FAKE_POLAR_TOKEN` and `FAKE_POLAR_WEBHOOK_SECRET`, and `FAKE_POLAR_WEBHOOK_URL=<app>/api/subscription/webhook`. Then: `E2E_BILLING=1 E2E_DEPLOYMENT=cloud PW_CHANNEL=chrome pnpm exec playwright test e2e/subscription.spec.ts`.
+
+The spec: read-only studio sent to the Plan page, checkout on the stand-in, subscribed, a lead form created, cancelled in the stand-in portal, read-only again, and a visitor still sends the form. A forged webhook gets 400.

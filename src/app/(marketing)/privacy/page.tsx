@@ -74,6 +74,11 @@ export default function PrivacyPage() {
             <li>The studio&apos;s own Stripe account, when a client pays.</li>
             <li>Google, only if the studio connects its calendar (busy times only).</li>
             <li>
+              Cloud only: Polar, which sells cloud subscriptions as the seller. It receives the
+              studio owner&apos;s email and handles the card at checkout; Clientoro stores only the
+              plan, its status and Polar&apos;s reference ids.
+            </li>
+            <li>
               The AI provider the operator configures, only when a studio chooses Rebuild with AI on
               an imported PDF; it receives that PDF&apos;s text.
             </li>

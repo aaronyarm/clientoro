@@ -6,7 +6,7 @@ import { saveCalendarConnection } from "@/lib/scheduling/bookings";
 import { exchangeGoogleCode } from "@/lib/scheduling/calendar";
 import { googleConfig } from "@/lib/scheduling/server";
 import { publicUrl } from "@/lib/public-url";
-import { requireStudioContext } from "@/lib/session";
+import { requireWritableStudio } from "@/lib/session";
 
 const STATE_COOKIE = "clientoro_google_state";
 
@@ -17,7 +17,7 @@ function sameState(a: string | undefined, b: string | null): boolean {
 
 /** Google sends the studio back here. The state cookie proves the request started in this browser. */
 export async function GET(request: NextRequest) {
-  const { user, workspace } = await requireStudioContext();
+  const { user, workspace } = await requireWritableStudio();
   const back = (result: string) => {
     const response = NextResponse.redirect(publicUrl(`/app/scheduling?calendar=${result}`));
     response.cookies.delete({ name: STATE_COOKIE, path: "/api/google" });

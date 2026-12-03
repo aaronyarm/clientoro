@@ -72,7 +72,17 @@ const appendLog = (entries: WorkflowLogEntry[]) =>
  * after the workflow was turned on. The unique (workflow, event) key makes
  * this safe to repeat: a retry or a second worker starts nothing new.
  */
-export async function startRuns(db: AnyDb, now = new Date()): Promise<number> {
+/**
+ * `paused`: workspaces that are read-only now (cloud trial over, no subscription).
+ * They start no runs and take no steps. Events from before a studio's
+ * automations_resume_at never start runs, and steps that fell due before it are
+ * stopped, so a studio that subscribes again sends its clients no backlog.
+ */
+export async function startRuns(
+  db: AnyDb,
+  now = new Date(),
+  paused: ReadonlySet<string> = new Set(),
+): Promise<number> {
   await ensureDefaultsEverywhere(db, now);
   const since = new Date(now.getTime() - EVENT_WINDOW_DAYS * DAY);
   let started = 0;
@@ -93,12 +103,19 @@ export async function startRuns(db: AnyDb, now = new Date()): Promise<number> {
           lte(activityEvents.createdAt, now),
         ),
       )
+      .innerJoin(workspaces, eq(workspaces.id, workflows.workspaceId))
       .leftJoin(
         workflowRuns,
         and(eq(workflowRuns.workflowId, workflows.id), eq(workflowRuns.eventId, activityEvents.id)),
       )
       .where(
-        and(eq(workflows.trigger, trigger), eq(workflows.enabled, true), isNull(workflowRuns.id)),
+        and(
+          eq(workflows.trigger, trigger),
+          eq(workflows.enabled, true),
+          isNull(workflowRuns.id),
+          sql`${activityEvents.createdAt} > coalesce(${workspaces.automationsResumeAt}, '-infinity'::timestamptz)`,
+          paused.size ? notInArray(workflows.workspaceId, [...paused]) : undefined,
+        ),
       )
       .orderBy(asc(activityEvents.createdAt))
       .limit(500);
@@ -131,21 +148,39 @@ export async function startRuns(db: AnyDb, now = new Date()): Promise<number> {
   return started;
 }
 
-export async function dueRunIds(db: AnyDb, now = new Date(), limit = 200) {
+export async function dueRunIds(
+  db: AnyDb,
+  now = new Date(),
+  limit = 200,
+  paused: ReadonlySet<string> = new Set(),
+) {
   const rows = await db
     .select({ id: workflowRuns.id })
     .from(workflowRuns)
-    .where(and(eq(workflowRuns.status, "running"), lte(workflowRuns.nextRunAt, now)))
+    .where(
+      and(
+        eq(workflowRuns.status, "running"),
+        lte(workflowRuns.nextRunAt, now),
+        paused.size ? notInArray(workflowRuns.workspaceId, [...paused]) : undefined,
+      ),
+    )
     .orderBy(asc(workflowRuns.nextRunAt))
     .limit(limit);
   return rows.map((r) => r.id);
 }
 
 /** The worker's job: start runs for new events, then advance every run that is due. */
-export async function tick(db: AnyDb, deps: EngineDeps, now = new Date()) {
-  const started = await startRuns(db, now);
+export async function tick(
+  db: AnyDb,
+  deps: EngineDeps,
+  now = new Date(),
+  paused: ReadonlySet<string> = new Set(),
+) {
+  const started = await startRuns(db, now, paused);
   let steps = 0;
-  for (const id of await dueRunIds(db, now)) steps += await processRun(db, deps, id, now);
+  for (const id of await dueRunIds(db, now, 200, paused)) {
+    steps += await processRun(db, deps, id, now);
+  }
   return { started, steps };
 }
 
@@ -292,6 +327,13 @@ async function shouldStop(db: AnyDb, run: WorkflowRun): Promise<string | null> {
     .from(workflows)
     .where(and(eq(workflows.workspaceId, run.workspaceId), eq(workflows.id, run.workflowId)));
   if (!workflow?.enabled) return "Stopped: the workflow was turned off.";
+  const [workspace] = await db
+    .select({ resumeAt: workspaces.automationsResumeAt })
+    .from(workspaces)
+    .where(eq(workspaces.id, run.workspaceId));
+  if (workspace?.resumeAt && run.nextRunAt < workspace.resumeAt) {
+    return "Stopped: this step fell due while the studio was read-only.";
+  }
   if (run.projectId) {
     const [project] = await db
       .select({ stage: projects.stage, status: projects.status })
